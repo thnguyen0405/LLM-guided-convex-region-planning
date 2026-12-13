@@ -1,7 +1,8 @@
 import math
 import unittest
 from build_graph import build_pipeline
-from region_descriptors import polygon_moments
+from region_descriptors import (polygon_moments, maximum_inscribed_ball_radius,
+                                maximum_inscribed_ellipsoid_axis_ratio)
 
 class DescriptorTests(unittest.TestCase):
     def test_square_exact_moments_translation_and_winding(self):
@@ -47,3 +48,18 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual(d['safe_degree'],0)
         self.assertAlmostEqual(d['conductance'],.25)
         self.assertEqual(d['safe_conductance'],0)
+
+    def test_inscribed_circle_and_ellipsoid_on_square_and_rotated_rectangle(self):
+        square = [[0, 0], [2, 0], [2, 2], [0, 2]]
+        self.assertAlmostEqual(maximum_inscribed_ball_radius(square), 1.0, places=6)
+        self.assertAlmostEqual(maximum_inscribed_ellipsoid_axis_ratio(square), 1.0, places=5)
+
+        rect = [[0, 0], [8, 0], [8, 2], [0, 2]]
+        self.assertAlmostEqual(maximum_inscribed_ball_radius(rect), 1.0, places=6)
+        self.assertAlmostEqual(maximum_inscribed_ellipsoid_axis_ratio(rect), 4.0, places=4)
+
+        theta = 0.6
+        c, s = math.cos(theta), math.sin(theta)
+        rotated = [[c * x - s * y + 100.0, s * x + c * y - 50.0] for x, y in rect]
+        self.assertAlmostEqual(maximum_inscribed_ball_radius(rotated), 1.0, places=6)
+        self.assertAlmostEqual(maximum_inscribed_ellipsoid_axis_ratio(rotated), 4.0, places=4)

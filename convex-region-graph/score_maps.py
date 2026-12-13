@@ -124,7 +124,7 @@ def explanation_review_flags(answer, item, connection=False):
     reason = answer['reason'].lower()
     flags = []
     terms = {'junction': r'\bjunction\b', 'corridor': r'\bcorridor\b',
-             'open': r'\bopen\b', 'dead_end': r'\bdead[- ]end\b',
+             'spacious': r'\bspacious\b', 'dead_end': r'\bdead[- ]end\b',
              'pocket': r'\bpocket\b', 'narrow': r'\bnarrow\b',
              'critical': r'\bcritical\b', 'alternative_route': r'\balternative route\b'}
     terms.update({'portal_1d': r'\bportal[_ -]1d\b|\b1d portal\b',

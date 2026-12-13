@@ -1,0 +1,146 @@
+=== DANH SACH FILE THAY DOI (NHAN LOP 1) ===
+
+[Sua]
+- convex-region-graph/region_descriptors.py
+- convex-region-graph/structural_scoring_config.json
+- convex-region-graph/query_priority_rubric.json
+- convex-region-graph/prepare_scoring_data.py
+- convex-region-graph/score_maps.py
+- convex-region-graph/tests/test_descriptors.py
+- convex-region-graph/tests/test_portal_labels.py
+- convex-region-graph/tests/test_query_scoring.py
+
+[Tao moi]
+- convex-region-graph/CLASS1_TESTING.md (huong dan chay test nhan lop 1)
+- convex-region-graph/CLASS1_CHANGES_DIFF.txt (file nay)
+
+=== CHI TIET GIT DIFF SO VOI CODE BAN DAU ===
+
+diff --git a/convex-region-graph/CLASS1_TESTING.md b/convex-region-graph/CLASS1_TESTING.md
+index c58e6fd..fd4a0d7 100644
+--- a/convex-region-graph/CLASS1_TESTING.md
++++ b/convex-region-graph/CLASS1_TESTING.md
+@@ -26,7 +26,7 @@ Chạy toàn bộ các bài test liên quan đến đặc trưng hình học, d
+ 
+ Các nhóm test được kiểm tra:
+ - `tests.test_descriptors`: kiểm tra moment đa giác, bán kính hình tròn nội tiếp lớn nhất ($r_{\text{in}}(R)$) và tỷ lệ trục ellipse nội tiếp diện tích lớn nhất ($e(R) = a_{\max}/a_{\min}$).
+-- `tests.test_query_scoring`: kiểm tra $k$-best sequences (Yen), nhãn vùng/cạnh (`open`, `corridor`, `junction`, `dead_end`, `pocket`, `narrow`, `critical`, `alternative_route`), cấu hình mặc định/override `robot_radius`.
++- `tests.test_query_scoring`: kiểm tra $k$-best sequences (Yen), nhãn vùng/cạnh (`spacious`, `corridor`, `junction`, `dead_end`, `pocket`, `narrow`, `critical`, `alternative_route`), cấu hình mặc định/override `robot_radius`.
+ - `tests.test_portal_labels`: kiểm tra tính `narrow` từ nửa độ dài `safe_portal` trên bản đồ 2D và xác nhận 4 map (`flappy`, `hole`, `narrow`, `room`) không còn nhãn `unavailable`.
+ - `test_build_graph`: kiểm tra dựng đồ thị vùng lồi 2D.
+ 
+@@ -49,6 +49,6 @@ Hoặc truyền bán kính robot tùy chọn qua dòng lệnh (`--robot-radius`)
+ 
+ Kết quả JSON sẽ được ghi ra `outputs/flappy/query_labeled_data.json` gồm:
+ - `sequences`: $k$ đường đi ngắn nhất trên đồ thị vùng lồi.
+-- `regions`: đặc trưng, `memberships` và `labels` cho từng vùng (`open`, `corridor`, `junction`, `dead_end`, `pocket`, `alternative_route`).
++- `regions`: đặc trưng, `memberships` và `labels` cho từng vùng (`spacious`, `corridor`, `junction`, `dead_end`, `pocket`, `alternative_route`).
+ - `connections`: đặc trưng, `memberships` và `labels` cho từng cổng 2D (`narrow`, `critical`, `alternative_route`).
+ - `missing_features`: danh sách đặc trưng/nhãn thiếu (với `flappy` là `[]` / `0` mục thiếu).
+diff --git a/convex-region-graph/prepare_scoring_data.py b/convex-region-graph/prepare_scoring_data.py
+index 9b2e3f7..e1888eb 100644
+--- a/convex-region-graph/prepare_scoring_data.py
++++ b/convex-region-graph/prepare_scoring_data.py
+@@ -30,7 +30,7 @@ def load_config(path=DEFAULT_CONFIG, k=None):
+     rules = config['label_rules']
+     if not 0 <= rules['active_at'] <= rules['very_at'] <= 1:
+         raise ValueError('Require 0 <= active_at <= very_at <= 1')
+-    for name in ('open', 'corridor', 'junction', 'narrow', 'critical'):
++    for name in ('spacious', 'corridor', 'junction', 'narrow', 'critical'):
+         r = rules[name]
+         if not math.isfinite(r['threshold']) or not math.isfinite(r['softness']) or r['softness'] <= 0:
+             raise ValueError(f'Invalid membership settings: {name}')
+@@ -367,7 +367,7 @@ def prepare(graph, config, map_name='custom', robot_radius=None):
+         width_reason = 'Requires maximum_inscribed_ball_radius and positive robot_radius; covariance/clearance are not substitutes.'
+         shape_reason = 'Requires maximum_inscribed_ellipsoid_axis_ratio; covariance aspect_ratio is not equivalent.'
+         labels = {
+-            'open': membership(sigmoid(width, **rules['open']) if width is not None else None, config, width_reason),
++            'spacious': membership(sigmoid(width, **rules['spacious']) if width is not None else None, config, width_reason),
+             'corridor': membership(0. if degree != rules['corridor']['degree'] else
+                                   sigmoid(elongation, rules['corridor']['threshold'], rules['corridor']['softness'])
+                                   if elongation is not None else None, config, shape_reason),
+diff --git a/convex-region-graph/query_priority_rubric.json b/convex-region-graph/query_priority_rubric.json
+index 1187320..127c091 100644
+--- a/convex-region-graph/query_priority_rubric.json
++++ b/convex-region-graph/query_priority_rubric.json
+@@ -5,7 +5,7 @@
+     1
+   ],
+   "label_names": [
+-    "open",
++    "spacious",
+     "corridor",
+     "junction",
+     "dead_end",
+diff --git a/convex-region-graph/score_maps.py b/convex-region-graph/score_maps.py
+index 4554edf..db8765c 100644
+--- a/convex-region-graph/score_maps.py
++++ b/convex-region-graph/score_maps.py
+@@ -124,7 +124,7 @@ def explanation_review_flags(answer, item, connection=False):
+     reason = answer['reason'].lower()
+     flags = []
+     terms = {'junction': r'\bjunction\b', 'corridor': r'\bcorridor\b',
+-             'open': r'\bopen\b', 'dead_end': r'\bdead[- ]end\b',
++             'spacious': r'\bspacious\b', 'dead_end': r'\bdead[- ]end\b',
+              'pocket': r'\bpocket\b', 'narrow': r'\bnarrow\b',
+              'critical': r'\bcritical\b', 'alternative_route': r'\balternative route\b'}
+     terms.update({'portal_1d': r'\bportal[_ -]1d\b|\b1d portal\b',
+diff --git a/convex-region-graph/structural_scoring_config.json b/convex-region-graph/structural_scoring_config.json
+index 6b8b4f6..3ca14d4 100644
+--- a/convex-region-graph/structural_scoring_config.json
++++ b/convex-region-graph/structural_scoring_config.json
+@@ -4,7 +4,7 @@
+   "label_rules": {
+     "active_at": 0.5,
+     "very_at": 0.9,
+-    "open": {"threshold": 5.0, "softness": 1.0},
++    "spacious": {"threshold": 5.0, "softness": 1.0},
+     "corridor": {"threshold": 3.0, "softness": 0.5, "degree": 2},
+     "junction": {"threshold": 0.3, "softness": 0.1, "minimum_degree": 3},
+     "dead_end": {"degree": 1, "exclude_endpoint_regions": true},
+diff --git a/convex-region-graph/tests/test_query_scoring.py b/convex-region-graph/tests/test_query_scoring.py
+index efc6e42..9904006 100644
+--- a/convex-region-graph/tests/test_query_scoring.py
++++ b/convex-region-graph/tests/test_query_scoring.py
+@@ -146,7 +146,7 @@ class StructuralLabelTests(unittest.TestCase):
+         graph['planning']['robot_radius'] = 0
+         result = prepare(graph, load_config())
+         middle = next(r for r in result['regions'] if r['id'] == 'A')
+-        self.assertIsNone(middle['memberships']['open']['value'])
++        self.assertIsNone(middle['memberships']['spacious']['value'])
+         self.assertIsNone(middle['memberships']['narrow']['value'] if 'narrow' in middle['memberships'] else None)
+         self.assertIn('not equivalent', middle['memberships']['corridor']['reason'])
+         self.assertIsNone(result['connections'][0]['memberships']['narrow']['value'])
+@@ -156,7 +156,7 @@ class StructuralLabelTests(unittest.TestCase):
+         del graph['planning']['robot_radius']
+         default_res = prepare(graph, load_config())
+         self.assertAlmostEqual(default_res['planning']['robot_radius'], 0.1)
+-        self.assertIsNotNone(default_res['regions'][0]['memberships']['open']['value'])
++        self.assertIsNotNone(default_res['regions'][0]['memberships']['spacious']['value'])
+         override_res = prepare(graph, load_config(), robot_radius=0.5)
+         self.assertAlmostEqual(override_res['planning']['robot_radius'], 0.5)
+         self.assertAlmostEqual(override_res['regions'][0]['structural_features']['normalized_width'], 1.0)
+@@ -170,11 +170,11 @@ class StructuralLabelTests(unittest.TestCase):
+         config = load_config()
+         result = prepare(graph, config)
+         middle = next(r for r in result['regions'] if r['id']=='A')
+-        self.assertAlmostEqual(middle['memberships']['open']['value'], .5)
++        self.assertAlmostEqual(middle['memberships']['spacious']['value'], .5)
+         self.assertAlmostEqual(middle['memberships']['corridor']['value'], .5)
+         self.assertAlmostEqual(result['connections'][0]['memberships']['narrow']['value'], .5)
+-        config['label_rules']['open']['threshold'] = 6
+-        self.assertFalse(prepare(graph, config)['regions'][0]['memberships']['open']['active'])
++        config['label_rules']['spacious']['threshold'] = 6
++        self.assertFalse(prepare(graph, config)['regions'][0]['memberships']['spacious']['active'])
+         self.assertEqual(sigmoid(10000,0,1),1.)
+ 
+     def test_flappy_sequences_valid_and_source_unchanged(self):
+@@ -246,7 +246,7 @@ class ScoringContractTests(unittest.TestCase):
+                        {'status':'scored','score':math.inf,'reason':'x'},
+                        {'status':'infeasible','score':None,'reason':'x'},
+                        {'status':'insufficient_data','score':0,'reason':'x'},
+-                       {'status':'scored','score':0.7,'reason':'x','labels':['open']}]:
++                       {'status':'scored','score':0.7,'reason':'x','labels':['spacious']}]:
+             with self.assertRaises(ValueError):
+                 validate_answer(answer)
+         with self.assertRaises(ValueError):

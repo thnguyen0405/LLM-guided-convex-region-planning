@@ -5,6 +5,179 @@ C_obs. Mean clearance uses deterministic area-weighted triangle quadrature,
 not distance to the artificial convex-region boundaries.
 """
 import math
+import numpy as np
+
+
+def _ccw_shifted_polygon(poly):
+    if len(poly) < 3:
+        raise ValueError('Region must have at least three vertices')
+    ox, oy = float(poly[0][0]), float(poly[0][1])
+    p = [(float(x) - ox, float(y) - oy) for x, y in poly]
+    area2 = sum(x * v - u * y for (x, y), (u, v) in zip(p, p[1:] + p[:1]))
+    if abs(area2) < 1e-14:
+        raise ValueError('Region must have positive area')
+    if area2 < 0:
+        p = p[::-1]
+    return p
+
+
+def _polygon_halfplanes(p):
+    """Return unit outward normals (ax, ay) and offsets b for ax*x + ay*y <= b."""
+    planes = []
+    for (x1, y1), (x2, y2) in zip(p, p[1:] + p[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        length = math.hypot(dx, dy)
+        if length <= 1e-14:
+            continue
+        ax, ay = dy / length, -dx / length
+        b = ax * x1 + ay * y1
+        planes.append((ax, ay, b))
+    if len(planes) < 3:
+        raise ValueError('Region must have at least three non-degenerate edges')
+    return planes
+
+
+def _clip_convex_polygon(poly, ax, ay, rhs):
+    """Clip a convex polygon to half-plane ax*x + ay*y <= rhs."""
+    if not poly:
+        return []
+    out = []
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        d1 = ax * x1 + ay * y1 - rhs
+        d2 = ax * x2 + ay * y2 - rhs
+        in1, in2 = d1 <= 1e-12, d2 <= 1e-12
+        if in1 and in2:
+            out.append((x2, y2))
+        elif in1 and not in2:
+            t = d1 / (d1 - d2)
+            out.append((x1 + t * (x2 - x1), y1 + t * (y2 - y1)))
+        elif not in1 and in2:
+            t = d1 / (d1 - d2)
+            out.append((x1 + t * (x2 - x1), y1 + t * (y2 - y1)))
+            out.append((x2, y2))
+    return out
+
+
+def _maximum_inscribed_circle_shifted(p, planes):
+    xs = [pt[0] for pt in p]
+    ys = [pt[1] for pt in p]
+    hi = max(max(xs) - min(xs), max(ys) - min(ys)) * 0.5 + 1e-9
+    lo = 0.0
+    best_poly = p
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        clipped = p
+        for ax, ay, b in planes:
+            clipped = _clip_convex_polygon(clipped, ax, ay, b - mid)
+            if len(clipped) < 3:
+                break
+        if len(clipped) >= 3:
+            lo = mid
+            best_poly = clipped
+        else:
+            hi = mid
+    cx = sum(pt[0] for pt in best_poly) / len(best_poly)
+    cy = sum(pt[1] for pt in best_poly) / len(best_poly)
+    # Clamp radius to exact minimum slack at center to avoid floating overshoot.
+    r_exact = min(b - (ax * cx + ay * cy) for ax, ay, b in planes)
+    return (cx, cy), max(lo, r_exact)
+
+
+def maximum_inscribed_ball_radius(poly):
+    """Exact maximum inscribed circle radius for a 2D convex polygon."""
+    p = _ccw_shifted_polygon(poly)
+    planes = _polygon_halfplanes(p)
+    _, radius = _maximum_inscribed_circle_shifted(p, planes)
+    return float(radius)
+
+
+def maximum_inscribed_ellipsoid_axis_ratio(poly):
+    """Axis ratio (a_max / a_min >= 1) of the maximum-area inscribed ellipse."""
+    p = _ccw_shifted_polygon(poly)
+    planes = _polygon_halfplanes(p)
+    (cx, cy), r0 = _maximum_inscribed_circle_shifted(p, planes)
+    if r0 <= 1e-14:
+        raise ValueError('Degenerate region with zero inradius')
+
+    A = np.array([(ax, ay) for ax, ay, _ in planes], dtype=float)
+    b = np.array([rhs for _, _, rhs in planes], dtype=float)
+
+    def eval_obj_grad(v, t):
+        b00, b11, b01, dx, dy = v
+        det = b00 * b11 - b01 * b01
+        if b00 <= 0.0 or det <= 0.0:
+            return None, None
+        B = np.array([[b00, b01], [b01, b11]], dtype=float)
+        Ba = A @ B
+        norms = np.hypot(Ba[:, 0], Ba[:, 1])
+        slacks = b - (A[:, 0] * dx + A[:, 1] * dy) - norms
+        if np.any(slacks <= 0.0):
+            return None, None
+        obj = -t * math.log(det) - float(np.sum(np.log(slacks)))
+        inv_det = 1.0 / det
+        grad = np.empty(5, dtype=float)
+        grad[0] = -t * b11 * inv_det
+        grad[1] = -t * b00 * inv_det
+        grad[2] = t * 2.0 * b01 * inv_det
+        inv_s = 1.0 / slacks
+        inv_sn = inv_s / np.maximum(norms, 1e-15)
+        grad[0] += float(np.sum(inv_sn * Ba[:, 0] * A[:, 0]))
+        grad[1] += float(np.sum(inv_sn * Ba[:, 1] * A[:, 1]))
+        grad[2] += float(np.sum(inv_sn * (Ba[:, 0] * A[:, 1] + Ba[:, 1] * A[:, 0])))
+        grad[3] = float(np.sum(inv_s * A[:, 0]))
+        grad[4] = float(np.sum(inv_s * A[:, 1]))
+        return obj, grad
+
+    v = np.array([0.5 * r0, 0.5 * r0, 0.0, cx, cy], dtype=float)
+    for t in (1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0):
+        eps = 1e-6 * max(1.0, r0)
+        for _ in range(25):
+            obj, grad = eval_obj_grad(v, t)
+            if obj is None:
+                break
+            H = np.empty((5, 5), dtype=float)
+            for j in range(5):
+                step = np.zeros(5, dtype=float)
+                step[j] = eps
+                _, gp = eval_obj_grad(v + step, t)
+                _, gm = eval_obj_grad(v - step, t)
+                if gp is None or gm is None:
+                    H[:, j] = 0.0
+                    H[j, j] = 1.0
+                else:
+                    H[:, j] = (gp - gm) / (2.0 * eps)
+            H = 0.5 * (H + H.T) + 1e-12 * np.eye(5)
+            try:
+                direction = -np.linalg.solve(H, grad)
+            except np.linalg.LinAlgError:
+                direction = -grad
+            if float(grad @ direction) >= 0.0:
+                direction = -grad
+            if float(np.linalg.norm(direction)) <= 1e-10 * max(1.0, r0):
+                break
+            alpha = 1.0
+            accepted = False
+            slope = float(grad @ direction)
+            for _ in range(30):
+                cand = v + alpha * direction
+                cand_obj, _ = eval_obj_grad(cand, t)
+                if cand_obj is not None and cand_obj <= obj + 1e-4 * alpha * slope:
+                    v = cand
+                    accepted = True
+                    break
+                alpha *= 0.5
+            if not accepted:
+                break
+
+    b00, b11, b01 = v[0], v[1], v[2]
+    tr = b00 + b11
+    gap = math.hypot(b00 - b11, 2.0 * b01)
+    l_max = 0.5 * (tr + gap)
+    l_min = 0.5 * (tr - gap)
+    return max(1.0, float(l_max / l_min))
 
 
 def polygon_moments(poly):
@@ -38,6 +211,8 @@ def polygon_moments(poly):
         'aspect_ratio': high/low,
         'compactness': perimeter**2/(4*math.pi*area),
         'covariance_eigenvalues': [low, high],
+        'maximum_inscribed_ball_radius': maximum_inscribed_ball_radius(poly),
+        'maximum_inscribed_ellipsoid_axis_ratio': maximum_inscribed_ellipsoid_axis_ratio(poly),
     }
 
 

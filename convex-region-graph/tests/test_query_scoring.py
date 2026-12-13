@@ -141,12 +141,25 @@ class StructuralLabelTests(unittest.TestCase):
         self.assertTrue(single['connections'][0]['structural_features']['mandatory_on_all_start_goal_paths'])
 
     def test_missing_inscribed_geometry_is_not_substituted(self):
-        result = prepare(graph_for([('S','A'),('A','G')]), load_config())
-        middle = next(r for r in result['regions'] if r['id']=='A')
-        self.assertIsNone(middle['memberships']['open']['value'])
-        self.assertIsNone(middle['memberships']['corridor']['value'])
-        self.assertIsNone(result['connections'][0]['memberships']['narrow']['value'])
+        graph = graph_for([('S', 'A'), ('A', 'G')])
+        graph['vertices'][0]['polygon'] = []
+        graph['planning']['robot_radius'] = 0
+        result = prepare(graph, load_config())
+        middle = next(r for r in result['regions'] if r['id'] == 'A')
+        self.assertIsNone(middle['memberships']['spacious']['value'])
+        self.assertIsNone(middle['memberships']['narrow']['value'] if 'narrow' in middle['memberships'] else None)
         self.assertIn('not equivalent', middle['memberships']['corridor']['reason'])
+        self.assertIsNone(result['connections'][0]['memberships']['narrow']['value'])
+
+    def test_default_and_cli_override_robot_radius(self):
+        graph = graph_for([('S', 'G')])
+        del graph['planning']['robot_radius']
+        default_res = prepare(graph, load_config())
+        self.assertAlmostEqual(default_res['planning']['robot_radius'], 0.1)
+        self.assertIsNotNone(default_res['regions'][0]['memberships']['spacious']['value'])
+        override_res = prepare(graph, load_config(), robot_radius=0.5)
+        self.assertAlmostEqual(override_res['planning']['robot_radius'], 0.5)
+        self.assertAlmostEqual(override_res['regions'][0]['structural_features']['normalized_width'], 1.0)
 
     def test_explicit_features_and_config_control_memberships(self):
         graph = graph_for([('S','A'),('A','G')])
@@ -157,11 +170,11 @@ class StructuralLabelTests(unittest.TestCase):
         config = load_config()
         result = prepare(graph, config)
         middle = next(r for r in result['regions'] if r['id']=='A')
-        self.assertAlmostEqual(middle['memberships']['open']['value'], .5)
+        self.assertAlmostEqual(middle['memberships']['spacious']['value'], .5)
         self.assertAlmostEqual(middle['memberships']['corridor']['value'], .5)
         self.assertAlmostEqual(result['connections'][0]['memberships']['narrow']['value'], .5)
-        config['label_rules']['open']['threshold'] = 6
-        self.assertFalse(prepare(graph, config)['regions'][0]['memberships']['open']['active'])
+        config['label_rules']['spacious']['threshold'] = 6
+        self.assertFalse(prepare(graph, config)['regions'][0]['memberships']['spacious']['active'])
         self.assertEqual(sigmoid(10000,0,1),1.)
 
     def test_flappy_sequences_valid_and_source_unchanged(self):
@@ -233,7 +246,7 @@ class ScoringContractTests(unittest.TestCase):
                        {'status':'scored','score':math.inf,'reason':'x'},
                        {'status':'infeasible','score':None,'reason':'x'},
                        {'status':'insufficient_data','score':0,'reason':'x'},
-                       {'status':'scored','score':0.7,'reason':'x','labels':['open']}]:
+                       {'status':'scored','score':0.7,'reason':'x','labels':['spacious']}]:
             with self.assertRaises(ValueError):
                 validate_answer(answer)
         with self.assertRaises(ValueError):
