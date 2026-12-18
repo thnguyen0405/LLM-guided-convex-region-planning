@@ -23,7 +23,7 @@ Python computes all geometry, sequences and labels. The LLM only returns one pri
 |---|---|
 | Decomposition, region graph, features, class-1 labels | Done, checked on 30 maps |
 | LLM scoring with a local model | Done, 30 maps scored, all 153 responses valid |
-| RRT planners in Python and ROS 1 / C++ | Available, run separately from the LLM scoring |
+| RRT planners in ROS 1 / C++ | Available, run separately from the LLM scoring |
 | Class-2 labels from running trees, Bayes-Thompson selection | Not implemented |
 | Connection from the LLM scores to the RRT planner | Not implemented |
 | Fine-tuning, robot experiments | Planned |
@@ -149,8 +149,6 @@ convex-region-graph/
   research/data/<map>/        input maps
   outputs/<map>/              results
   tests/                      unit tests
-sampling-based-path-finding-main-python/
-                              2D Python planners with a Matplotlib demo
 sampling-based-path-finding-main/
                               ROS 1 / C++ planners (RRT, RRT*, RRT-Connect, ...)
 ```
@@ -184,24 +182,10 @@ python run_test_plan.py --maps hole narrow --output test_plan_new
 | `Prompt does not fit the context window` | Add `--num-ctx 32768` |
 | `Returned IDs do not match the targets` | Add `--batch 10` |
 
-## Planners
+## Planner package
 
-The planners do not use the LLM scores yet. Both packages can sample from region scores, but
-nothing converts `llm_scores.json` to their input format.
-
-**Python demo.** Replays a saved RRT-Connect run on one of the four maps `flappy`, `hole`,
-`narrow` and `room`. It needs a desktop window and its own environment:
-
-```bash
-cd sampling-based-path-finding-main-python
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python demo.py --replay outputs/flappy/brrt.json
-```
-
-More commands are in [its README](sampling-based-path-finding-main-python/README.md).
-
-**ROS package.** `sampling-based-path-finding-main/` is a ROS 1 (catkin) package based on
+`sampling-based-path-finding-main/` is a ROS 1 (catkin) package based on
 [ZJU-FAST-Lab/sampling-based-path-finding](https://github.com/ZJU-FAST-Lab/sampling-based-path-finding).
-Its README still mentions helper scripts that are no longer in this repository.
+It does not use the LLM scores yet: it can sample from region scores, but nothing converts
+`llm_scores.json` to its input format. Its README still mentions helper scripts that are no
+longer in this repository.
