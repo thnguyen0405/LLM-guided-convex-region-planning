@@ -18,6 +18,21 @@ def _cross(a, b, c):
     return (b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0])
 
 
+def _clean(poly, epsilon):
+    """Drop shell vertices that repeat their predecessor up to epsilon.
+
+    A near-zero edge makes both adjacent cross products vanish, which would
+    hide a concave vertex from _notches.
+    """
+    ring = []
+    for p in list(poly.exterior.coords)[:-1]:
+        if not ring or math.dist(p, ring[-1]) > epsilon:
+            ring.append(p)
+    if len(ring) > 1 and math.dist(ring[0], ring[-1]) <= epsilon:
+        ring.pop()
+    return Polygon(ring, poly.interiors) if len(ring) >= 3 else poly
+
+
 def _notches(poly, epsilon):
     ring = list(orient(poly, sign=1).exterior.coords)[:-1]
     hull_boundary = poly.convex_hull.boundary
@@ -147,7 +162,8 @@ def decompose_free_space(free, tolerance=1e-9):
     pending = [free]
     done = []
     while pending:
-        poly = pending.pop()
+        # Cuts overshoot the boundary by epsilon*10, so merge vertices above that scale.
+        poly = _clean(pending.pop(), epsilon*100)
         if poly.interiors:
             pending.extend(_open_hole(poly, epsilon, area_epsilon))
         elif _notches(poly, epsilon):
@@ -161,5 +177,7 @@ def decompose_free_space(free, tolerance=1e-9):
     if (coverage.symmetric_difference(free).area > limit
             or sum(p.area for p in done)-coverage.area > limit):
         raise ValueError('ACD coverage validation failed: gaps or overlapping regions.')
+    if any(p.convex_hull.area-p.area > limit for p in done):
+        raise ValueError('ACD convexity validation failed: a region is not convex.')
     done.sort(key=lambda p: (p.centroid.x, p.centroid.y, tuple(p.exterior.coords)))
     return [list(orient(p, sign=1).exterior.coords)[:-1] for p in done]

@@ -1,45 +1,33 @@
 {
-  "schema": "structural-scoring-config/v1",
+  "schema": "structural-scoring-config/v2",
   "k": 3,
   "label_rules": {
     "active_at": 0.5,
     "very_at": 0.9,
-    "open": {"threshold": 5.0, "softness": 1.0},
+    "spacious": {"threshold": 5.0, "softness": 1.0},
     "corridor": {"threshold": 3.0, "softness": 0.5, "degree": 2},
     "junction": {"threshold": 0.3, "softness": 0.1, "minimum_degree": 3},
     "dead_end": {"degree": 1, "exclude_endpoint_regions": true},
     "pocket": {"rule": "endpoint_free_side_of_bridge_in_endpoint_component"},
     "narrow": {"threshold": 2.0, "softness": 0.3},
-    "portal_1d": {
-      "rule": "region_intersection_dimension_equals_one",
-      "length_tolerance": 1e-9,
-      "area_tolerance": 1e-9
-    },
-    "short_safe_portal": {
-      "rule": "decreasing_membership_of_safe_portal_length_for_1d_intersection",
-      "threshold": null,
-      "softness": null
-    },
     "critical": {"threshold": 0.8, "softness": 0.05},
     "alternative_route": {"rule": "simple_path_edge_disjoint_from_best_sequence"}
   },
   "feature_definitions": {
     "width_normalizer": "robot_radius",
-    "region_width": "maximum_inscribed_ball_radius / robot_radius",
-    "corridor_elongation": "maximum_inscribed_ellipsoid_axis_ratio; not covariance aspect_ratio",
-    "portal_width": "full_dimensional_intersection_inscribed_ball_radius / robot_radius",
-    "portal_1d": "region intersection is one-dimensional under configurable numerical geometry tolerances; not a narrowness or feasibility judgment",
-    "safe_portal_length": "Euclidean length of the retained safe_portal segment in input map length units; not a 2D inradius",
-    "short_safe_portal": "for a 1D region intersection only: sigmoid((threshold - safe_portal_length) / softness); unavailable until threshold and softness are explicitly configured",
+    "region_width": "w(R) = maximum_inscribed_ball_radius / robot_radius",
+    "corridor_elongation": "e(R) = a_max / a_min of the maximum-area inscribed ellipse; not covariance aspect_ratio",
+    "portal_width": "W_g: full length of the shared edge, before clearance is removed, in map length units",
+    "safe_portal_length": "length left after removing robot_radius + safety_margin from both ends of the shared edge; not used by narrow",
     "sequence_fraction": "occurrences / actual_number_of_returned_sequences",
     "all_paths_mandatory": "removing this connection disconnects every start-region/goal-region pair",
-    "degree": "number of unique neighbors in the retained undirected connection graph"
+    "degree": "number of unique neighbors in the retained undirected connection graph",
+    "portal_relative_width": "w(g) = W_g / (2 * robot_radius)",
+    "edge_condition": "a connection exists if and only if the two regions share a 1D segment with W_g >= 2 * (robot_radius + safety_margin)"
   },
-  "status": "Provisional defaults from Section 6, Tables 8 and 11; not validated scoring thresholds.",
+  "status": "Initial proposals from report Section 3.8.2, Table 3.3 (portal_1d removed); not calibrated on a benchmark.",
   "pending_agreement": [
     "Supervisor approval of structural thresholds and soft-label interpretation",
-    "Acquisition of exact region inradii and inscribed ellipsoid axes",
-    "Supervisor agreement on short_safe_portal threshold and softness in input map length units; defaults are null",
     "Calibration examples for query-priority scores in [0,1]; LLM directly selects query-specific priority scores under query_priority_rubric.json"
   ]
 }

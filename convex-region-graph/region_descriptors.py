@@ -56,10 +56,15 @@ def triangle_samples(a, b, c, subdivisions=12):
 def enrich_graph(graph, geometry=None):
     # Local import avoids a module-level cycle with build_graph.
     from build_graph import point_clearance, polygon_area, shared_portal
+    from inscribed_shapes import inscribed_circle_radius, inscribed_ellipse_axes
     by_id = {}
     for vertex in graph['vertices']:
         poly = vertex['polygon']
         d = polygon_moments(poly)
+        high, low = inscribed_ellipse_axes(poly)
+        d['maximum_inscribed_ball_radius'] = inscribed_circle_radius(poly)
+        d['maximum_inscribed_ellipse_semi_axes'] = [high, low]
+        d['maximum_inscribed_ellipsoid_axis_ratio'] = max(1.0, high/low)
         outgoing = [e for e in graph['directed_edges'] if e['source'] == vertex['id']]
         raw_portals = [shared_portal(poly, other['polygon'], 1e-9)
                        for other in graph['vertices'] if other['id'] != vertex['id']]
@@ -92,6 +97,7 @@ def enrich_graph(graph, geometry=None):
         'schema': 'intrinsic-region-descriptors/v1',
         'length_unit': 'm', 'area_unit': 'm^2',
         'covariance': 'uniform area, exact polygon moments; aspect ratio = lambda_max/lambda_min',
+        'inscribed_shapes': 'r_in and the maximum-area inscribed ellipse of the whole region polygon, including artificial decomposition edges',
         'clearance_obstacles': 'obstacle polygons and workspace exterior; NOT region boundaries',
         'mean_clearance_method': 'area-weighted triangle quadrature, 12^2 samples per fan triangle',
         'missing_clearance': 'null when original map geometry is unavailable',

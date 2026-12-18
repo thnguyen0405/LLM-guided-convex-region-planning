@@ -1,0 +1,651 @@
+{
+  "schema": "query-priority-scores/v4",
+  "map": "room",
+  "model": "qwen3:4b-instruct",
+  "score_meaning": "query_specific_priority_not_local_geometric_suitability",
+  "score_range": [
+    0,
+    1
+  ],
+  "score_source": "llm_direct_query_priority",
+  "rubric": {
+    "schema": "query-priority-rubric/v1",
+    "range": [
+      0,
+      1
+    ],
+    "label_names": [
+      "spacious",
+      "corridor",
+      "junction",
+      "dead_end",
+      "pocket",
+      "narrow",
+      "critical",
+      "alternative_route"
+    ],
+    "anchors": {
+      "0": "Lowest query priority, not a feasibility rejection",
+      "0.5": "Neutral or mixed query priority",
+      "1": "Highest query priority, not a safety guarantee"
+    },
+    "constraints": [
+      "Python computes all class-1 features and memberships; LLM cannot relabel",
+      "Inactive memberships are not missing; missing memberships are excluded, not replaced with zero",
+      "A narrow connection is not automatically low priority; it may be mandatory",
+      "Top-k frequency is not all-path necessity",
+      "Never remove retained regions or connections because of a low score"
+    ],
+    "status": "Experimental scoring policy; not calibrated or validated by planner outcomes",
+    "pending_agreement": [
+      "Supervisor review of score anchors and calibration examples",
+      "Evaluation on held-out map/query pairs",
+      "Stability and factual accuracy of LLM scores across repeated runs"
+    ],
+    "score_source": "llm_direct_query_priority",
+    "scoring_policy": "LLM directly assigns each region/connection one priority score in [0,1] and a short reason from graph topology, start/goal, sequences, available features and Python-computed class-1 labels. No separate per-label weights or arithmetic score aggregation."
+  },
+  "run": {
+    "prepared_data_sha256": "f500fa9285e8c093f32e2f84b06dc052594a9c5281885846586e13586c47ccee",
+    "prompt_sha256": "dc3ad30a4f8cbf2493f59f448911fab93588b8ed4e7ed2e4a51730b3401edd07",
+    "model": "qwen3:4b-instruct",
+    "temperature": 0,
+    "base_url": "http://localhost:11434",
+    "response_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "scored",
+            "insufficient_data"
+          ]
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        }
+      },
+      "required": [
+        "status",
+        "score",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "rubric_sha256": "c8d5bc184adaca81d28f7f3e1dc85b6ccf49c2fa8e02bc64d907fc7a08b780ca",
+    "num_predict": 180,
+    "num_ctx": 73728,
+    "request_format": "context_first_direct_priority_only/v1"
+  },
+  "status": "in_progress",
+  "limitations": [
+    "Sequences are structural graph routes, not certified robot trajectories.",
+    "Critical membership uses the returned k sequences; fraction 1 does not prove an all-path mandatory connection.",
+    "All-path mandatory flags use graph reachability after deleting both directions of the connection.",
+    "No class-2 labels, online feedback, Bayes, Thompson sampling, or planner integration.",
+    "Inscribed shapes use the whole region polygon, including artificial decomposition edges.",
+    "Every connection is a 1D shared edge with W_g >= 2 * (robot_radius + safety_margin); this is the edge condition, not a label.",
+    "All label thresholds are initial proposals, not calibrated on a benchmark.",
+    "Alternative-route labels test all simple routes edge-disjoint from the best sequence on reciprocal graphs.",
+    "Supervisor approval of structural thresholds and soft-label interpretation",
+    "Calibration examples for query-priority scores in [0,1]; LLM directly selects query-specific priority scores under query_priority_rubric.json"
+  ],
+  "regions": [
+    {
+      "id": "C0",
+      "status": "insufficient_data",
+      "score": null,
+      "reason": "Rejected response in the test run."
+    },
+    {
+      "id": "C1",
+      "reason": "The connection from C13 to C32 is critical (membership 0.9820137900379085) and appears in all returned sequences, with a safe portal length of 1.506555387577947, indicating it is a mandatory path segment. This connection is part of every route from start to goal, and its high critical membership and structural role in ",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C2",
+      "reason": "Region C2 is a pocket with high membership (1.0) and is structurally isolated (degree 2, not on any simple path), yet it is a critical endpoint-free side branch. Its pocket label is active and confirmed by structural features, and it is part of a bridge component. Despite low connectivity, it is a key structural anchor",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C3",
+      "reason": "Region C3 has high pocket membership (1.0) indicating it is a critical endpoint-free side of a bridge, and is part of a junction with high junction membership (0.999), which is mandatory in all returned sequences. The pocket label is active and very strong, and the region is structurally essential for connectivity. The",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C4",
+      "reason": "Region C4 is a dead end and pocket with high membership (1.0), and appears in no returned sequence, yet is structurally isolated from start and goal. Despite being inactive in all paths, its label status indicates high local confinement, which is critical for understanding connectivity. However, the query is about a 'p",
+      "score": 0.8,
+      "status": "scored"
+    },
+    {
+      "id": "C5",
+      "reason": "The region C5 is a dead end and pocket with high membership (1.0), and appears in no returned sequence, yet is structurally isolated from the start and goal. Despite being a dead end, its presence in the graph and high membership in dead_end and pocket labels indicate it is a critical structural component. However, it ",
+      "score": 0.8555555555555556,
+      "status": "scored"
+    },
+    {
+      "id": "C6",
+      "reason": "Region C6 is a corridor with high active membership (0.742) and appears in all returned sequences, serving as a critical path segment. It connects start to goal via multiple routes, has a high sequence fraction (0.667), and is structurally essential with no alternatives. The corridor label is active and meets the class",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C7",
+      "reason": "Region C7 is a critical junction with high membership in both 'spacious' and 'corridor' labels, and appears in all returned sequences. It connects the start region C13 to the goal region C29 via multiple paths, with a safe portal that is mandatory on all simple start-goal paths. Its structural role is central to all k=",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C8",
+      "reason": "Region C8 is a critical connection in all returned sequences and has a high spacious membership (0.989999), with a safe portal length that is mandatory on any simple start-goal path. Its structural role is central to all routes, and it appears in every sequence, confirming high query priority.",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C9",
+      "reason": "The region C9 is a critical junction with high structural connectivity and appears in all returned sequences, ensuring start-to-goal path continuity. Its spacious label and active membership (0.9878) indicate ample clearance, and its presence in every sequence confirms it is a mandatory path component. The narrow and '",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C10",
+      "reason": "The region C10 is central in all returned sequences and has high spaciousness (0.8425) and connectivity (degree 2), with a safe portal on a path from start to goal. It is part of every route, and its structural features show strong centrality and accessibility. The critical membership (0.0649) and narrow membership (0.",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C11",
+      "reason": "Region C11 is a critical junction in all returned sequences and has high spaciousness and connectivity, with a sequence fraction of 2/3 across the three paths. It lies on every start-to-goal route and is structurally essential, as confirmed by its presence in all returned sequences and its high critical membership (0.0",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C12",
+      "reason": "Region C12 is a spacious, high-structural-connection node with a clear path to goal via multiple sequences, and it lies on all simple start-goal paths. Its membership in 'spacious' is 0.66, and it is structurally critical as it appears in all returned sequences, with no alternative routes. This confirms high query-pot-",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C13",
+      "reason": "The start region C13 is the origin of all three returned sequences and has a high spacious membership (0.734) and critical membership (0.982), indicating strong structural connectivity and safety. It is on every returned sequence and is a mandatory entry point to the goal region C29. The presence of critical membership",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C14",
+      "reason": "Region C14 is a critical junction on all three returned sequences, with high spaciousness and mandatory connectivity. Its structural features show full participation in all simple start-to-goal paths, and its safe portal is explicitly marked as mandatory. The critical membership (0.982) and sequence fraction (1.0) in C",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C15",
+      "reason": "The connection from C13 to C32 is critical (membership 0.982) and appears in all three returned sequences, forming a mandatory path segment. It is also a junction with high structural importance (junction membership 0.999), and its safe portal is fully utilized in every route. This connection is central to all start-to",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C16",
+      "reason": "The region C16 is a corridor with high membership (0.919) and is part of a critical path in all returned sequences. It connects the start region C13 to the goal region C29 via multiple sequences, and its structural features show a high sequence fraction and connectivity. The narrow connection at C16 is not a low-prior-",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C17",
+      "reason": "The region C17 is a critical connection in all returned sequences and has a high spacious membership (0.987) and a critical membership (0.982), with a safe portal that is mandatory on any simple start-goal path. It lies on the path from start to goal and is structurally essential, as confirmed by its presence in all k=",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C18",
+      "reason": "Region C18 is a high-priority connection because it is part of all returned sequences, has a spacious label with high membership (0.9929), and serves as a critical portal in the start-to-goal path. Its structural role is reinforced by being on any simple start-goal path and having a safe portal with sufficient width, a",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C19",
+      "reason": "The region C19 is a critical junction in all returned sequences and has a high spaciousness membership (0.819), with a safe degree of 3 and structural connectivity to both start and goal. It appears in all paths and is part of multiple sequences, indicating high structural importance. The narrow connection at C19 is a ",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C20",
+      "reason": "Region C20 is on a path used in one of three returned sequences (sequence_3), has a spacious membership (0.69), and is part of a critical connection (C20\u2192C21) with a narrow portal. It lies on a mandatory path segment in the returned sequences, and its structural features show high connectivity and centrality. The label",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C21",
+      "reason": "Region C21 is a critical junction in the start-to-goal path, appearing in one of three returned sequences and serving as a mandatory point in the path. It has high spaciousness (0.90) and a narrow connection (0.446) with corridor features, indicating a tight, high-traffic passage. The presence of a critical membership,",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C22",
+      "reason": "Region C22 is a junction with high structural connectivity (degree 3) and appears in all start-goal paths, with critical membership (0.0474) indicating a vital role. It is part of every returned sequence and has a safe portal with full connectivity, confirming its necessity. The junction label is active and critical, a",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C23",
+      "reason": "Region C23 is a junction with high membership (0.999) in the junction label and is present in all three returned sequences, serving as a critical connectivity node. It has a high sequence fraction (1.0) and is on every simple start-to-goal path, with a spacious membership of 0.975. The narrow connection at C23-C56 is a",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C24",
+      "reason": "Region C24 has high corridor membership (0.889) and is part of a critical path in all returned sequences, with a narrow connection (portal width 1.033) that is mandatory on all start-goal paths. Its structural role as a junction with high sequence fraction and connectivity to key regions confirms high query priority.",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C25",
+      "reason": "Region C25 has active 'corridor' label with membership 0.5077, is on a start-to-goal path, and appears in multiple sequences. Its structural role is critical as it connects key regions with high sequence fraction and is part of all returned paths. The corridor label, combined with its centrality in routing, justifies a",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C26",
+      "reason": "The region C26 is a junction with high spaciousness (0.9595) and critical membership (0.0474), and appears in all returned sequences as a structural bridge. It connects start and goal via multiple paths, with a safe portal in a critical connection. Its high membership in spacious and junction labels, combined with its ",
+      "score": 0.9555555555555556,
+      "status": "scored"
+    },
+    {
+      "id": "C27",
+      "reason": "Region C27 is a junction with high spaciousness (0.991) and is part of all returned sequences, indicating critical structural role. Its membership in 'spacious' is 'very' active (threshold 5.0), and it is on a path with high sequence fraction. The 'critical' label is active in the returned sequences, confirming its non",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C28",
+      "reason": "Region C28 is a critical junction on all three returned sequences, with high spacious and corridor memberships (0.9217 and 0.5936), and is mandatory on every simple start-to-goal path. Its safe portal is fully utilized in all sequences, and its structural features confirm it is a key connectivity node. The critical and",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C29",
+      "reason": "The region C29 is the goal region and appears in all three returned sequences with full sequence fraction (1.0), indicating it is a critical endpoint on every path. Its high spacious membership (0.757) and presence in all sequences, combined with the 'critical' label (0.982) in the safe portal connections, confirm it's",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C30",
+      "reason": "The region C30 is part of a critical path in all three returned sequences, has high spaciousness (0.9976), and is structurally connected to the start and goal via multiple routes. Its safe portal is fully utilized in all sequences, and it lies on a high-traffic junction with strong corridor and spacious memberships. No",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C31",
+      "reason": "Region C31 is a junction with high junction membership (0.999) and appears in all three returned sequences, connecting start to goal via multiple paths. It has a critical membership (0.982) and is structurally mandatory on all simple start-goal paths, indicating high query priority. The junction label is active and 'in",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C32",
+      "reason": "Region C32 is a junction with high membership (0.999) in the junction label and appears in all three returned sequences, serving as a critical node on every path from start to goal. Its structural features show full connectivity (degree 3) and high sequence fraction (1.0), confirming its role as a mandatory waypoint. A",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C33",
+      "reason": "Region C33 is a junction with high structural importance (sequence_fraction=1.0, in_all_returned_sequences=true) and is part of all three returned sequences. It has a critical membership of 0.9820137900379085, indicating it is essential for all paths. Its label 'junction' is active and appears in all sequences, and it ",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C34",
+      "reason": "Region C34 is a critical junction in all three returned sequences, with a sequence fraction of 1.0 and mandatory presence on every path from start to goal. Its structural features show high connectivity and a narrow safe portal (0.7473425612447784), which is essential for navigation. The critical membership (0.98201379",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C35",
+      "reason": "Region C35 is part of a critical path in all returned sequences and has a high critical membership (0.9820) with a narrow connection (0.00079) and a junction label (0.0474), indicating structural importance. It lies on a sequence with mandatory connections and is geometrically constrained, making it essential for start",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C36",
+      "reason": "The connection C36-C35 is a narrow connection with a critical membership of 0.0566, and it appears in all returned sequences. It is part of a critical path segment (C35-C39-C40-C53) that connects start to goal, and its structural features show high sequence fraction and mandatory presence across all paths. This makes C",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C37",
+      "reason": "Region C37 is a critical junction in all three returned sequences, with high spaciousness and a mandatory role in every start-to-goal path. Its structural features show full sequence coverage and high inscribed ball radius, indicating robust connectivity. The critical membership (0.982) and presence in all sequences, a",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C38",
+      "reason": "Region C38 is a junction with high structural connectivity (degree 3) and is part of a critical path, as evidenced by its presence in multiple sequences and its critical membership (0.0474) in the graph. It lies on a path between start and goal, and its safe portal is shared with other regions in a way that maintains a",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C39",
+      "reason": "Region C39 is part of a critical path in all returned sequences and has high spaciousness (0.957) and a critical membership (0.982), indicating it is a key structural component for navigation. Its presence in all sequences and high clearance ensure it is essential for start-to-goal connectivity, justifying the highest ",
+      "score": 1.0,
+      "status": "scored"
+    },
+    {
+      "id": "C40",
+      "reason": "Region C40 has a high corridor membership (0.9959) and is part of a critical path in all returned sequences, with a safe portal length that supports passage. Its structural role is essential for connectivity between start and goal, and it appears in all sequences, indicating high query priority.",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C41",
+      "reason": "Region C41 is central to all three returned sequences, has a high spacious membership (0.9909), is on every simple start-to-goal path, and is a junction with critical connectivity. Its structural role is essential across all routes, and its high spaciousness and presence in all sequences justify the highest query-prior",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C42",
+      "reason": "Region C42 is a spacious corridor with high spacious membership (0.968) and is part of a path that connects start to goal in all returned sequences. It has a high structural connectivity (degree 2) and is on any simple start-goal path, with no alternative routes. The narrow connection is absent, and critical membership",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C43",
+      "reason": "Region C43 is part of a critical path in all returned sequences and has high spaciousness (0.9448) and a large inscribed ball radius (0.7841), indicating sufficient clearance. It lies on a sequence with high structural connectivity and is a junction with high junction membership (0.9991), making it essential for start\u2013",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C44",
+      "reason": "Region C44 is a key junction in the path from start to goal, appearing in one of the three returned sequences (sequence_2), with high spaciousness (0.965) and a critical membership (0.088) indicating structural importance. It lies on a path with a sequence fraction of 1/3, and its safe portal is fully accessible, with ",
+      "score": 0.9555555555555556,
+      "status": "scored"
+    },
+    {
+      "id": "C45",
+      "reason": "Region C45 is part of a critical path in all returned sequences, has high spaciousness (0.948), and is structurally connected to the start and goal via multiple routes. Its safe portal is fully utilized in all sequences, and it lies on a high-traffic corridor with strong geometric clearance. The critical membership (0.",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C46",
+      "reason": "Region C46 is part of a critical path in all returned sequences and has high spaciousness and critical membership (0.982), indicating it is essential for connectivity between start and goal. Its structural role as a junction with degree 3 and presence in multiple sequences confirms high query priority.",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C47",
+      "reason": "The connection C47-C73 is critical (membership 0.9820137900379085) and appears in all returned sequences, with a safe portal length of 1.7026281171294697, indicating it is a mandatory path for all start-to-goal routes. This high critical membership and structural necessity, combined with its presence across all three k",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C48",
+      "reason": "Region C48 is a junction with high junction membership (0.999) and appears in all three returned sequences, connecting start to goal via multiple paths. It has a high structural role (degree 4, sequence_fraction 1.0) and is critical for navigation, as its removal would disconnect all paths. The narrow connection to C49",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C49",
+      "reason": "The region C49 is part of a critical path in all three returned sequences, with a high spacious membership (0.876) and a safe portal length that ensures connectivity. It lies on a sequence fraction of 1/3 in the returned paths, and its structural features confirm it is on a simple start-goal path. The narrow connection",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C50",
+      "reason": "Region C50 is a junction with high membership (0.999) in the junction label and is present in all three returned sequences, indicating it is a critical, unavoidable node on every path from start to goal. Its spacious membership (0.910) and structural centrality confirm it is a key structural feature. The narrow label (",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C51",
+      "reason": "Region C51 is part of all returned sequences and has high spacious membership (0.838) and critical membership (0.065), indicating it is a key structural node. It lies on a path with high sequence fraction (0.667) and is on a critical connection (critical membership > 0.065), which is mandatory for all paths. This makes",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C52",
+      "reason": "Region C52 is a critical junction in all three returned sequences, with high membership in 'critical' (0.982) and appears in every path from start to goal. Its structural role is mandatory across all routes, and it is a key connection point with no alternatives. This makes it a high-priority region despite low spacious",
+      "score": 0.9555555555555556,
+      "status": "scored"
+    },
+    {
+      "id": "C53",
+      "reason": "Region C53 has a very small area and low spaciousness (0.026), is not active in any sequence, and has no labels. It is a narrow, endpoint-free pocket with minimal structural role in the start-to-goal paths. Despite its geometric constraints, it is not a critical or alternative route. Its low priority is justified by in",
+      "score": 0.15,
+      "status": "scored"
+    },
+    {
+      "id": "C54",
+      "reason": "Region C54 has a high corridor membership (0.805) and is part of a critical path in the returned sequences, with a safe portal length that supports navigation. It lies on a structural path between start and goal, and its corridor label indicates a well-defined, navigable passage. The narrow connection is not a priority",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C55",
+      "reason": "Region C55 is a junction with high membership (0.999) in the junction label and is traversed in all three returned sequences, indicating critical structural role. It connects multiple paths and has a high sequence fraction (1.0), ensuring it is part of every start-to-goal route. The narrow connection at C55 is critical",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C56",
+      "reason": "Region C56 is a critical junction in all three returned sequences, with a critical membership of 0.9820, and is part of every start-to-goal path. Its structural role is mandatory due to the presence of critical connections in all sequences, and it is a key node in the only feasible routes. This high structural and top-",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C57",
+      "reason": "Region C57 is a critical junction with high membership in 'spacious' (0.994) and is part of all simple start-goal paths. It has a safe portal in every returned sequence and is structurally mandatory for connectivity. The critical membership (0.982) and high spaciousness confirm high query priority despite no direct end",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C58",
+      "reason": "The connection C58-C59 is critical (membership 0.06496916912866396) and appears in all returned sequences, with a safe portal length of 1.2971704152494368, indicating it is a mandatory path. Its narrow membership (0.00016359564144385885) is low but not prohibitive, and it is part of a sequence that is structurally and\u62d3",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C59",
+      "reason": "The connection from C28 to C29 is critical in all returned sequences and has a high critical membership (0.982), forming a mandatory path segment. It is also a direct portal between start and goal regions with no alternatives, and its safe portal is fully utilized in all sequences. This makes it a high-priority region,",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C60",
+      "reason": "Region C60 is in all returned sequences and has high spacious membership (0.767), critical membership (0.982), and is on every simple start-to-goal path. It connects key regions with high structural importance and is part of multiple critical transitions, including the junction at C63 and the corridor to C61. The high-",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C61",
+      "reason": "Region C61 is a junction with high junction membership (0.999) and appears in all three returned sequences, connecting start to goal via multiple paths. It has a critical membership of 0.982, indicating it is essential for all routes. The region is structurally central, with high connectivity and presence in every path",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C62",
+      "reason": "Region C62 is a corridor with high active membership (0.627) and appears in all start-goal paths, though not in any returned sequence. It is a narrow connection with critical membership (0.0649), and its safe portal is shared with multiple sequences. Despite being inactive in returned sequences, it is structurally part",
+      "score": 0.85,
+      "status": "scored"
+    },
+    {
+      "id": "C63",
+      "reason": "Region C63 is a junction with high critical membership (0.982) and appears in all three returned sequences, indicating it is a mandatory path element. Its spacious and junction labels are active and very strong, and it lies on every start-to-goal route. This structural centrality and high membership justify the highest",
+      "score": 1.0,
+      "status": "scored"
+    },
+    {
+      "id": "C64",
+      "reason": "Region C64 is part of a critical path in all returned sequences and has a high spacious membership (0.929) and a narrow connection (0.111) with a safe portal length that supports mandatory passage. It lies on a sequence fraction of 1/3, is on any simple start-goal path, and is structurally essential due to its role in ",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C65",
+      "reason": "Region C65 is part of a critical junction with high membership in 'spacious' (0.977) and has a high structural connectivity (degree 3). It lies on a path between start and goal, and its safe portal is used in multiple sequences. The 'critical' label is active (0.982) in all returned sequences, indicating it is a vital,",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C66",
+      "reason": "Region C66 has a high corridor membership (0.7227) and is part of a critical path in all returned sequences, with a narrow connection and high structural importance. It lies on a key route between start and goal, and its corridor label indicates a well-defined, navigable passage. The presence of a narrow connection and",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C67",
+      "reason": "The connection C67-C68 is critical (membership 0.9820137900379085) and appears in all returned sequences, with a safe portal length that ensures feasibility. It is a narrow connection with high critical membership, and its presence is mandatory across all start-to-goal paths. This makes it a high-priority region for a ",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C68",
+      "reason": "Region C68 is at the start of a critical path (critical membership 0.982), appears in all returned sequences, and connects the start region C13 to the goal region C29 via a safe portal with high structural importance. Its spacious label (0.988) and presence in all sequences confirm high query priority.",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C69",
+      "reason": "Region C69 is a junction with high membership (0.999) in the junction label and appears in all three returned sequences, connecting start to goal via critical paths. Its structural role is essential, as it lies on every path and has a high sequence fraction (1.0), indicating no alternative routes. The critical label (0",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C70",
+      "reason": "The connection C70-C75 is critical in all returned sequences and forms a mandatory path on every simple start-to-goal route. Its critical membership (0.982) and presence in all sequences confirm high query priority. The narrow connection C50-C51 (membership 0.0649) is unavoidable and appears in all sequences, further\u4f50\u8bc1",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C71",
+      "reason": "Region C71 is a junction with high critical membership (0.999) and appears in all returned sequences, serving as a mandatory path segment between start and goal. Its structural features show high connectivity (degree 3) and sequence fraction 1.0, confirming it is on every route. The narrow connection at C71-C72 and the",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C72",
+      "reason": "Region C72 is a junction with high membership (0.999) in the junction label and appears in all three returned sequences, connecting start to goal via multiple paths. Its structural role is critical as it lies on every path and has a high sequence fraction (1.0), indicating no alternative routes. The critical membership",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C73",
+      "reason": "Region C73 has a high structural degree (3), is a critical junction with active 'junction' membership (0.0474), and appears in all-path reachability tests despite being inactive in returned sequences. It is a narrow connection with high aspect ratio (3.17), and its safe portal is shared with multiple paths. The 'spaced",
+      "score": 0.9,
+      "status": "scored"
+    },
+    {
+      "id": "C74",
+      "reason": "Region C74 is a pocket with high membership (1.0) and is structurally critical as a side branch at a junction, with all returned sequences avoiding it. Its pocket label and active status confirm it is a narrow, endpoint-free side component, and its presence is essential for connectivity. The critical membership in the ",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C75",
+      "reason": "Region C75 is a junction with high membership (0.999) in the junction label and appears in all three returned sequences, serving as a critical connection point on every path from start to goal. Its structural features show high connectivity (degree 4) and is mandatory on all simple start-goal paths, confirmed by the 'n",
+      "score": 0.9555555555555556,
+      "status": "scored"
+    },
+    {
+      "id": "C76",
+      "reason": "Region C76 is a junction with high membership (0.999) in the junction label and is traversed in all three returned sequences, indicating critical structural role. It connects multiple paths between start and goal, and its safe portal is mandatory on all simple start-goal paths. The high sequence fraction (1.0) and all-",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C77",
+      "reason": "Region C77 is a junction with high membership (0.975) in the junction label and is part of two returned sequences, indicating critical structural role. It has a high degree (3) and is on a path with significant cost from start to goal, with a safe portal length that supports mandatory connectivity. The narrow label is ",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C78",
+      "reason": "Region C78 is a junction with high junction membership (0.975) and appears in two of three returned sequences, indicating critical structural role. It connects key paths between start and goal, and its narrow connection to C77 and C78 is mandatory on two of three sequences, reinforcing high query priority despite low '",
+      "score": 0.9500000000000001,
+      "status": "scored"
+    },
+    {
+      "id": "C79",
+      "reason": "The connection from C79 to C80 is a narrow connection with a critical membership of 1.125e-7, and it appears in all returned sequences. It is also a mandatory link on any simple start-goal path, and its safe portal is part of the critical path. Despite low narrow membership, it is structurally essential and appears in ",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C80",
+      "reason": "The connection from C81 to C82 is critical (membership 0.9820137900379085) and appears in all three returned sequences, with a safe portal length of 1.1254755950957223. It is a mandatory link on every simple start-to-goal path, and its structural features show high connectivity and centrality. This connection is not a\u7a84",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "id": "C81",
+      "reason": "Region C81 is a junction with high membership (0.999) in the junction label and appears in all three returned sequences, serving as a critical connection point on every path from start to goal. Its structural features show high sequence fraction (1.0) and presence in all returned sequences, indicating it is a mandatory",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "id": "C82",
+      "reason": "Region C82 is a junction with high critical membership (0.999) and appears in all three returned sequences, forming a mandatory path segment between start and goal. Its structural role is confirmed by on-any-simple-start-goal-path and in-all-return sequences, and it is a critical connection with high membership, making",
+      "score": 0.95,
+      "status": "scored"
+    }
+  ],
+  "edges": [
+    {
+      "source": "C0",
+      "target": "C1",
+      "reason": "The connection from C13 to C32 is critical (membership 0.982) and appears in all three returned sequences, forming a mandatory path segment. It is also a junction with high structural importance (junction membership 0.999), and its safe portal is fully traversable with no narrow constraints. This connection is central,",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "source": "C0",
+      "target": "C55",
+      "reason": "The connection between C0 and C55 is critical in all returned sequences and has a high critical membership (0.982), indicating it is a mandatory path. It is also a narrow connection with a safe portal width of 0.469, which is just above the minimum threshold for traversability. Its presence in all sequences and the low",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "source": "C1",
+      "target": "C23",
+      "reason": "The connection between C1 and C23 is a critical junction with high membership (0.9990889488055994) in all three returned sequences, and it is mandatory on any simple start-to-goal path. Its safe portal is shared by both regions and is geometrically valid with a safe portal width of 1.03333333, which exceeds the robot's",
+      "score": 0.9999999999999999,
+      "status": "scored"
+    },
+    {
+      "source": "C1",
+      "target": "C4",
+      "reason": "The connection from C1 to C4 is a narrow passage with a safe portal width of 0.685 units, which is below the threshold of 2.0 (narrow label) and critical membership is inactive. However, it is part of a sequence from start to goal and appears in returned paths. Despite its narrowness, it is structurally necessary for a",
+      "score": 0.7,
+      "status": "scored"
+    },
+    {
+      "source": "C10",
+      "target": "C12",
+      "reason": "The connection between C10 and C12 is active in all returned sequences and has a safe portal with a normalized width of 3.33, indicating sufficient clearance. It is labeled as 'spacious' with active membership (0.84 and 0.66), and is part of a path with high structural connectivity. The narrow label is inactive, and no",
+      "score": 0.95,
+      "status": "scored"
+    },
+    {
+      "source": "C10",
+      "target": "C9",
+      "reason": "The connection between C10 and C9 is active in all returned sequences and has a high spacious membership (0.9878) and critical membership (0.9820), with a safe portal length of 1.987 units. It is a key structural link on the path from start to goal, appearing in all three sequences and serving as a critical bridge with",
+      "score": 0.95,
+      "status": "scored"
+    }
+  ]
+}

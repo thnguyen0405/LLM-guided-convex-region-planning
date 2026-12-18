@@ -287,21 +287,39 @@ def collinear_overlap_segment(
 
 
 def shared_portal(a: Polygon, b: Polygon, tol: float) -> tuple[Point, Point] | None:
-    """Return the longest positive-length boundary segment shared by two convex regions."""
-    candidates = (
-        collinear_overlap_segment(a1, a2, b1, b2, tol)
+    """Return the positive-length boundary segment shared by two convex regions.
+
+    Collinear vertices may split the shared edge into several pieces; convex
+    regions share at most one segment, so the pieces are joined to its full width.
+    """
+    segments = [
+        segment
         for a1, a2 in edges(a)
         for b1, b2 in edges(b)
-    )
-    return max((segment for segment in candidates if segment is not None), key=lambda segment: distance(*segment), default=None)
+        if (segment := collinear_overlap_segment(a1, a2, b1, b2, tol)) is not None
+    ]
+    if not segments:
+        return None
+    longest = max(segments, key=lambda segment: distance(*segment))
+    pieces = [s for s in segments if all(abs(cross(*longest, p)) <= tol for p in s)]
+    if len(pieces) == 1:
+        return longest
+    axis = 0 if abs(longest[1][0] - longest[0][0]) >= abs(longest[1][1] - longest[0][1]) else 1
+    points = sorted((p for s in pieces for p in s), key=lambda p: p[axis])
+    return points[0], points[-1]
 
 
 def erode_portal(portal: tuple[Point, Point], clearance: float, tol: float) -> tuple[Point, Point] | None:
-    """Remove clearance from both ends of a portal so samples stay away from its vertices."""
+    """Remove clearance from both ends of a portal so samples stay away from its vertices.
+
+    Return None when the portal is narrower than 2 * clearance. At exact equality
+    the safe portal is the single midpoint.
+    """
     start, end = portal
     length = distance(start, end)
-    if length - 2.0 * clearance <= tol:
+    if length - 2.0 * clearance < -tol:
         return None
+    clearance = min(clearance, length / 2.0)
     unit_x = (end[0] - start[0]) / length
     unit_y = (end[1] - start[1]) / length
     return (
@@ -533,7 +551,13 @@ def build_pipeline(data: dict, tol: float = 1e-9) -> tuple[dict, dict, dict | No
 
 
 def build_graph(data: dict, tol: float = 1e-9, required_clearance: float = 0.0) -> dict:
-    """Build a directed graph using only shared boundary portals wide enough for the robot."""
+    """Build the convex region graph G_CR.
+
+    Regions R_i and R_j are connected if and only if R_i ∩ R_j is a 1D segment of
+    width W_g >= 2 * required_clearance, where required_clearance = robot_radius +
+    safety_margin. A 2D overlap, a single contact point or an empty intersection
+    never forms an edge. Every edge is stored in both directions.
+    """
     if required_clearance < 0:
         raise ValueError("required_clearance must be non-negative")
     regions = []
@@ -583,6 +607,12 @@ def build_graph(data: dict, tol: float = 1e-9, required_clearance: float = 0.0) 
     ]
     return {
         "directed": True,
+        "edge_condition": {
+            "intersection": "one_dimensional_segment",
+            "minimum_portal_width": round(2.0 * required_clearance, 8),
+            "definition": "W_g >= 2 * (robot_radius + safety_margin)",
+            "tolerance": tol,
+        },
         "vertices": vertices,
         "directed_edges": directed,
         "connected_components": connected_components([r["id"] for r in regions], directed),

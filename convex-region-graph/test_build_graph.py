@@ -68,7 +68,7 @@ class GeometryTests(unittest.TestCase):
                     {"id": "B", "polygon": [[1, 0], [2, 0], [2, 1], [1, 1]]},
                 ]
             },
-            required_clearance=0.5,
+            required_clearance=0.51,
         )
         self.assertEqual(graph["directed_edges"], [])
         self.assertEqual(graph["connected_components"], [["A"], ["B"]])

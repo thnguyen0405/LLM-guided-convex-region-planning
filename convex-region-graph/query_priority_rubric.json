@@ -5,14 +5,12 @@
     1
   ],
   "label_names": [
-    "open",
+    "spacious",
     "corridor",
     "junction",
     "dead_end",
     "pocket",
     "narrow",
-    "portal_1d",
-    "short_safe_portal",
     "critical",
     "alternative_route"
   ],
@@ -24,7 +22,7 @@
   "constraints": [
     "Python computes all class-1 features and memberships; LLM cannot relabel",
     "Inactive memberships are not missing; missing memberships are excluded, not replaced with zero",
-    "portal_1d is a type, not evidence of narrowness or low priority",
+    "A narrow connection is not automatically low priority; it may be mandatory",
     "Top-k frequency is not all-path necessity",
     "Never remove retained regions or connections because of a low score"
   ],

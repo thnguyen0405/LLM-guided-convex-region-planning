@@ -1,0 +1,65 @@
+{
+ "schema": "compact-query-priority/v1",
+ "map": "narrow_02",
+ "model": "qwen3:4b-instruct",
+ "num_ctx": 16384,
+ "batch": 20,
+ "total_s": 10.279845792101696,
+ "valid_requests": 2,
+ "calls": [
+  {
+   "kind": "REGIONS",
+   "targets": 14,
+   "valid": true,
+   "prompt_tokens": 1054,
+   "output_tokens": 130,
+   "latency_s": 5.366770917084068
+  },
+  {
+   "kind": "CONNECTIONS",
+   "targets": 15,
+   "valid": true,
+   "prompt_tokens": 1089,
+   "output_tokens": 176,
+   "latency_s": 4.913074875017628
+  }
+ ],
+ "scores": {
+  "C0": 1.0,
+  "C1": 0.0,
+  "C10": 0.95,
+  "C11": 0.0,
+  "C12": 0.9,
+  "C13": 1.0,
+  "C2": 0.0,
+  "C3": 0.85,
+  "C4": 0.98,
+  "C5": 0.97,
+  "C6": 0.96,
+  "C7": 0.99,
+  "C8": 0.0,
+  "C9": 0.0,
+  "C0-C4": 1.0,
+  "C1-C5": 0.5,
+  "C10-C12": 1.0,
+  "C10-C5": 1.0,
+  "C11-C8": 0.0,
+  "C11-C9": 0.0,
+  "C12-C13": 1.0,
+  "C2-C3": 0.0,
+  "C3-C5": 0.5,
+  "C3-C6": 0.5,
+  "C4-C7": 1.0,
+  "C4-C8": 0.0,
+  "C5-C6": 0.5,
+  "C6-C7": 1.0,
+  "C8-C9": 0.0
+ },
+ "spread": {
+  "count": 29,
+  "distinct_at_2_decimals": 10,
+  "share_at_least_0.85": 0.5172413793103449,
+  "median": 0.85,
+  "stdev": 0.4447366921302892
+ }
+}

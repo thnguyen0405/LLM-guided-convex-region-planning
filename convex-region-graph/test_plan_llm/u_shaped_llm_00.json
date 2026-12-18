@@ -1,0 +1,850 @@
+{
+  "schema": "query-priority-scores/v4",
+  "map": "u_shaped",
+  "model": "qwen3:4b-instruct",
+  "score_meaning": "query_specific_priority_not_local_geometric_suitability",
+  "score_range": [
+    0,
+    1
+  ],
+  "score_source": "llm_direct_query_priority",
+  "rubric": {
+    "schema": "query-priority-rubric/v1",
+    "range": [
+      0,
+      1
+    ],
+    "label_names": [
+      "spacious",
+      "corridor",
+      "junction",
+      "dead_end",
+      "pocket",
+      "narrow",
+      "critical",
+      "alternative_route"
+    ],
+    "anchors": {
+      "0": "Lowest query priority, not a feasibility rejection",
+      "0.5": "Neutral or mixed query priority",
+      "1": "Highest query priority, not a safety guarantee"
+    },
+    "constraints": [
+      "Python computes all class-1 features and memberships; LLM cannot relabel",
+      "Inactive memberships are not missing; missing memberships are excluded, not replaced with zero",
+      "A narrow connection is not automatically low priority; it may be mandatory",
+      "Top-k frequency is not all-path necessity",
+      "Never remove retained regions or connections because of a low score"
+    ],
+    "status": "Experimental scoring policy; not calibrated or validated by planner outcomes",
+    "pending_agreement": [
+      "Supervisor review of score anchors and calibration examples",
+      "Evaluation on held-out map/query pairs",
+      "Stability and factual accuracy of LLM scores across repeated runs"
+    ],
+    "score_source": "llm_direct_query_priority",
+    "scoring_policy": "LLM directly assigns each region/connection one priority score in [0,1] and a short reason from graph topology, start/goal, sequences, available features and Python-computed class-1 labels. No separate per-label weights or arithmetic score aggregation."
+  },
+  "run": {
+    "prepared_data_sha256": "2a4dac314f1b54839e6ce0e590ab7ddfba891d0f2cb5be727ca7b746212f0af8",
+    "prompt_sha256": "dc3ad30a4f8cbf2493f59f448911fab93588b8ed4e7ed2e4a51730b3401edd07",
+    "model": "qwen3:4b-instruct",
+    "temperature": 0,
+    "base_url": "http://localhost:11434",
+    "response_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "scored",
+            "insufficient_data"
+          ]
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        }
+      },
+      "required": [
+        "status",
+        "score",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "rubric_sha256": "c8d5bc184adaca81d28f7f3e1dc85b6ccf49c2fa8e02bc64d907fc7a08b780ca",
+    "num_predict": 180,
+    "num_ctx": 32768,
+    "request_format": "context_first_direct_priority_only/v1"
+  },
+  "status": "complete",
+  "limitations": [
+    "Sequences are structural graph routes, not certified robot trajectories.",
+    "Critical membership uses the returned k sequences; fraction 1 does not prove an all-path mandatory connection.",
+    "All-path mandatory flags use graph reachability after deleting both directions of the connection.",
+    "No class-2 labels, online feedback, Bayes, Thompson sampling, or planner integration.",
+    "Inscribed shapes use the whole region polygon, including artificial decomposition edges.",
+    "Every connection is a 1D shared edge with W_g >= 2 * (robot_radius + safety_margin); this is the edge condition, not a label.",
+    "All label thresholds are initial proposals, not calibrated on a benchmark.",
+    "Alternative-route labels test all simple routes edge-disjoint from the best sequence on reciprocal graphs.",
+    "Supervisor approval of structural thresholds and soft-label interpretation",
+    "Calibration examples for query-priority scores in [0,1]; LLM directly selects query-specific priority scores under query_priority_rubric.json"
+  ],
+  "regions": [
+    {
+      "id": "C0",
+      "reason": "Region C0 has high corridor membership (0.995) and is part of an alternative route (1.0), with active structural features on any simple start-goal path. It connects start to goal via multiple sequences and has a large safe portal, indicating high connectivity and navigability. Its label evidence supports high priority.",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "id": "C1",
+      "reason": "Region C1 is the goal region and lies on all three returned sequences with high sequence fraction (1.0), has maximum inscribed ball radius 1.55 (spacious), and is labeled 'very' active in spacious and junction, with full alternative_route membership. It is structurally critical and on every simple start-goal path, just",
+      "score": 0.9999724643088853,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C2",
+      "reason": "Region C2 is a spacious and alternative-route critical node with high membership (spacious: 0.9999, alternative_route: 1.0), directly on a path from start to goal. It connects to C11 and C7, both in active sequences. Its high spaciousness and alternative-route label indicate strong connectivity and navigability. The 'n",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C3",
+      "reason": "Region C3 is part of an alternative route (membership 1.0), has a spacious label (0.56), and is on any simple start-goal path. It connects to C7 and C8 with active labels, and its structural role is not critical or mandatory. The alternative_route label is very active, indicating high query priority for exploration. No",
+      "score": 0.85,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "id": "C4",
+      "reason": "Region C4 is a junction with high membership (0.999) in the junction label, appears in all three returned sequences, and is structurally critical as a node on every start-to-goal path. Its connectivity is essential and geometrically viable, with a large inscribed ball radius and high sequence fraction, confirming high-",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C5",
+      "reason": "Region C5 is a junction with high membership (0.999) in the junction label, appears in all three returned sequences, and is structurally critical (on any simple start-goal path). Its narrow connection to C6 is active and contributes to path constraints, and it is a key node in the robot's path due to its centrality and",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C6",
+      "reason": "Region C6 has active junction label (0.5825) and appears in one of three returned sequences (sequence_2), with a moderate degree (3) and structural connectivity to the path. Though not in all sequences, it is part of a viable route and has a non-zero junction membership, indicating functional connectivity. No narrow or",
+      "score": 0.75,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "id": "C7",
+      "reason": "Region C7 is active in 'spacious' and 'alternative_route' labels with high membership (0.99999976 and 1.0), and appears in multiple sequences via connections to C8 and C2. Its structural features show high degree (4) and significant clearance, supporting high connectivity and navigability. The 'alternative_route' label",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "id": "C8",
+      "reason": "Region C8 is on a critical path (in all returned sequences) with high spaciousness (0.99999985) and alternative_route membership (1.0), and connects to C7 and C13 via essential links. Its structural role is central to all routes, and its label evidence supports high priority despite no junction or corridor membership.",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C9",
+      "reason": "Region C9 is on a critical path with high sequence fraction (0.0) but is inactive in all returned sequences. It has high aspect ratio (6.15) and narrow safe portal (0.65), yet no active corridor or junction labels. Its membership in 'spacious' is 0.817, but it is not on any returned sequence. This indicates low query-p",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C10",
+      "reason": "Region C10 is on all three returned sequences, has high spacious and junction memberships (both 'very'), and is a critical connection with mandatory role in every start-to-goal path. Its structural centrality and high label activation justify highest query priority.",
+      "score": 1.0,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C11",
+      "reason": "Region C11 is a spacious and corridor-rich hub with high membership (0.982 and 0.9965) and is part of an alternative route. It connects start to goal via multiple paths, has high structural connectivity, and is active in all returned sequences. Its role is central and critical in routing, justifying high query priority",
+      "score": 0.9999999999771028,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C12",
+      "reason": "Region C12 is on a critical path (in all returned sequences) with high structural connectivity (degree 2) and is part of a narrow connection (narrow membership 0.000045), yet its label 'spacious' is active with 0.5 membership. It is not a dead end or pocket, and its role is supported by multiple sequences. Despite low ",
+      "score": 0.85,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C13",
+      "reason": "Region C13 has high corridor membership (0.9748, very active) and full alternative_route membership (1.0, very active), with active connections in returned sequences. It lies on a critical path and is structurally essential for start-to-goal connectivity, despite no direct sequence inclusion. Its geometry and label set",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C14",
+      "reason": "Region C14 has an active 'alternative_route' label with value 1.0, indicating it is part of a route edge-disjoint from the best sequence. It is not on any returned sequence, yet is structurally reachable and has a narrow connection (w(g)=0.015267) with low clearance. This makes it a high-priority alternative path for a",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "id": "C15",
+      "reason": "Region C15 is a spacious region with active spacious membership (0.5), located on a critical path segment with high clearance and connectivity. It appears in multiple sequences as a structural bridge between start and goal, and its inscribed ball radius (0.5) meets robot clearance requirements. Its label 'spacious' is ",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C16",
+      "reason": "Region C16 is part of a critical path (membership 0.982 in critical) and appears in all returned sequences via multiple routes, with high structural connectivity (degree 3) and a safe portal. It is labeled 'alternative_route' with full membership, indicating it supports multiple paths. Its presence in all sequences and",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C17",
+      "reason": "Region C17 is a dead_end and pocket with very active membership (1.0), located at a critical junction point with high aspect ratio and narrow safe portal. It is structurally isolated, not on any returned sequence, and has no connection to start or goal paths. Despite being a dead end, its high membership and structural",
+      "score": 0.9999999999999999,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C18",
+      "reason": "Region C18 is on all three returned sequences, has high spacious and junction memberships (both 'very'), is a critical connection with 98.2% membership, and is a degree-4 node with a large inscribed ball radius. It is structurally central, directly connecting start and goal via multiple paths, and is mandatory in all k",
+      "score": 0.9999998874648379,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C19",
+      "reason": "Region C19 is a narrow connection (narrow membership 0.841) with no active corridor, junction, or alternative route labels. It appears only in simple paths and has no structural role in any returned sequence. Its low spaciousness (0.5) and absence of critical or alternative route features indicate minimal query-priorit",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical",
+        "Possible unsupported positive label claim: alternative_route"
+      ]
+    },
+    {
+      "id": "C20",
+      "reason": "Region C20 is a dead end and pocket with full membership (1.0), both of which are high-priority structural features. It is endpoint-free, side-bridge-like, and appears in no valid start-goal path, yet its labels are active and very strong. This confirms high query priority due to its structural role and label strength.",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "id": "C21",
+      "reason": "Region C21 is on all three returned sequences, has high spacious and junction memberships (both 'very'), and is a critical connection with high membership (0.982) in all paths. It is a junction with high structural connectivity and is traversed in every route, making it essential for start-to-goal navigation. This high",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C22",
+      "reason": "Region C22 has a narrow connection (w(g)=1.4) and high corridor membership (0.9655), critical to path continuity despite low spaciousness. It appears in all start-goal paths and is structurally mandatory due to its role in connecting the lower corridor. Its high corridor label and sequence fraction (0.0) indicate it is",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C23",
+      "reason": "Region C23 is part of a critical path in the returned sequences, has high spacious membership (0.999), and is structurally connected to the goal via a safe portal with sufficient clearance. It is not a dead end or pocket, and its geometry supports high priority due to its role in the start-to-goal connectivity and high",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C24",
+      "reason": "Region C24 is on all three returned sequences, has high spacious and junction memberships (both 'very'), and is a critical connection in the path from start to goal. Its structural role is central and mandatory across all routes, confirming high query priority.",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C25",
+      "reason": "Region C25 is a junction with high membership (0.999) and appears in all three returned sequences, serving as a critical node in the start-to-goal path. Its structural features show high connectivity and sequence fraction, confirming its role in multiple routes. The label 'junction' is active and very strong, and it is",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C26",
+      "reason": "Region C26 is a dead_end and pocket with very active membership (1.0), located at a critical junction point. It appears in no returned sequence and is not on any simple start-goal path, yet its structural role as a terminal component with high clearance and aspect ratio supports high query priority due to its endpoint-",
+      "score": 0.9999999999999999,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C27",
+      "reason": "Region C27 is a junction (active membership 0.5826) with a 1/3 sequence fraction, appearing only in one of three returned sequences. It is part of a critical path (membership 0.00008) and connects via a narrow passage (membership 0.0271), which is unavoidable in the only sequence using it. Its structural role is vital,",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C28",
+      "reason": "Region C28 is the start region and appears in all three returned sequences with full sequence fraction (1.0), has high spacious membership (very active), and is labeled as alternative_route with full membership. It is structurally critical as the only start point and connects directly to C30, which is used in all paths",
+      "score": 1.0,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C29",
+      "reason": "Region C29 is a spacious area with high membership (0.9999) and is part of a critical path via C25-C30-C31, which appears in all returned sequences. It connects to the goal region C1 through a valid route, and its structural features show high inscribed radius and connectivity. Despite no direct sequence, it is on any-",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C30",
+      "reason": "Region C30 is a junction with high membership (0.999) and appears in all three returned sequences, serving as a critical node in the start-to-goal path. Its structural features show high connectivity and sequence fraction, confirming its role in multiple routes. The label 'junction' is active and very strong, and it is",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "id": "C31",
+      "reason": "Region C31 is not on any returned sequence, has no active label memberships, and is not structurally critical or part of any path. Its low connectivity and absence from all routes justify the lowest query priority.",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "C0",
+      "target": "C1",
+      "reason": "The connection between C0 and C1 is a safe portal with high traversability and is part of all simple start-goal paths. It has a critical membership of 1.125e-7 (inactive), but the alternative_route label is active (value 1.0), indicating it is a key alternative. The portal is wide and central, with a safe portal width ",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C0",
+      "target": "C3",
+      "reason": "The connection 'C0' to 'C3' is labeled 'alternative_route' with membership 1.0 and is active, indicating it is a viable path. It is not on any returned sequence, yet it is part of the alternative route structure. Its safe portal width (0.5485) is narrow, but the label 'alternative_route' is active and critical features",
+      "score": 0.8500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C1",
+      "target": "C4",
+      "reason": "The connection from C1 to C4 is critical (membership 0.982), appears in all three returned sequences, and is a safe portal with high traversability. It is a mandatory link on any simple start-to-goal path and has a high structural importance due to its role in all routes. This connection is central to the plan and has ",
+      "score": 0.9999999999999999,
+      "status": "scored",
+      "review_flags": [
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C1",
+      "target": "C9",
+      "reason": "The connection from C1 to C9 is a safe portal with high traversability (0.3265) and is used in all start-goal paths. It has critical membership (1.125e-7), is active in all returned sequences, and is structurally mandatory for reachability. Its portal width (1.3) and safe width (1.0) meet clearance requirements. The C1",
+      "score": 0.9999999999999999,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical",
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C10",
+      "target": "C12",
+      "reason": "The connection C10-C12 is inactive in all returned sequences and has low narrow membership (4.47e-5), but is structurally necessary for start-to-goal reachability. Its safe portal is shared and on any simple path, with high in_all_returned_sequences status for C10 and C12. Despite low narrow score, it is a critical, on",
+      "score": 0.85,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C10",
+      "target": "C18",
+      "reason": "The connection between C10 and C18 is critical (membership 0.982), appears in all three returned sequences, and is mandatory for any start-to-goal path. It has a high safe portal width (3.9), large normalized width (21.0), and is structurally central. Its high critical membership and all-path inclusion justify the top-",
+      "score": 1.0,
+      "status": "scored",
+      "review_flags": [
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C10",
+      "target": "C5",
+      "reason": "The connection 'C10' to 'C5' is critical (membership 0.982) and appears in all three returned sequences, with a high sequence fraction (1.0). It is a mandatory path segment for all start-to-goal routes, verified by structural features and safe portal traversal. This connection is narrow in geometry (narrow membership 4",
+      "score": 0.99,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C11",
+      "target": "C2",
+      "reason": "The connection from C11 to C2 is labeled 'alternative_route' with membership 1.0 (very), and appears in no returned sequence, yet is structurally critical due to its role in enabling start-to-goal paths. It has a safe portal width of 1.5, sufficient for robot traversal with clearance. Its high alternative-route label, ",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C11",
+      "target": "C28",
+      "reason": "The connection from C11 to C28 is labeled 'alternative_route' with membership 1.0 (very), and appears in no returned sequence, yet is structurally critical due to high traversability and safe portal width. It is a key alternative path in a U-shaped map with start and goal at C28 and C1, and its presence supports route-",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C12",
+      "target": "C9",
+      "reason": "The connection C12-C9 is inactive in all returned sequences and has low narrow membership (4.54e-5), but is structurally part of a path from start to goal. Its safe portal width (0.7) is narrow, and it is not mandatory on any path. However, it is used in a sequence with high cost (4.07), indicating it is a minor, non-c",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C13",
+      "target": "C16",
+      "reason": "The connection C13-C16 is labeled 'alternative_route' with membership 1.0 (very), and appears in no returned sequence, indicating it is a side path. Its narrow membership is inactive (4.56e-8), so it is not a narrow connection. It is not on any simple start-goal path, and its safe traversability is low (0.28). Despite ",
+      "score": 0.3577551728243938,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C13",
+      "target": "C8",
+      "reason": "The connection between C13 and C8 is labeled 'alternative_route' with membership 1.0 (very), and appears in no returned sequence, indicating it is a side path. Its safe traversability is low (0.182), and it is not on any simple start-goal path. Despite low traversability, it is a valid alternative route. The label 'naw",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C14",
+      "target": "C16",
+      "reason": "The connection between C14 and C16 is labeled 'alternative_route' with full membership (1.0), and appears in no returned sequence, indicating it is a side path. Its narrow membership (0.015) is low but not critical; however, the label 'alternative_route' is active and strong, and the connection is part of a feasible, 1",
+      "score": 0.85,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C14",
+      "target": "C7",
+      "reason": "The connection between C14 and C7 is labeled 'alternative_route' with very high membership (1.0), and appears in no returned sequence, indicating it is a side path. It is not on any simple start-goal path, yet has a safe portal with sufficient clearance. Its high alternative-route label and structural role as a bypass,",
+      "score": 0.8,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C14",
+      "target": "C8",
+      "reason": "The connection C14-C8 is labeled 'alternative_route' with full membership (1.0), and appears in no returned sequence, indicating it is a side path. Its safe portal has low traversability (0.209), and narrow membership is inactive. However, it is part of an alternative route, and the graph shows no mandatory use. Given ",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C15",
+      "target": "C23",
+      "reason": "The connection from C15 to C23 is a narrow portal (safe_portal_width=0.7) with low safe_traversability (0.175), and its membership in 'narrow' is inactive (value=4.54e-5), yet it is structurally critical due to being part of a sequence-disjoint alternative route. However, no sequence uses it, and it is not mandatory on",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical",
+        "Possible unsupported positive label claim: alternative_route"
+      ]
+    },
+    {
+      "source": "C15",
+      "target": "C9",
+      "reason": "The connection between C15 and C9 is a narrow portal (narrow membership 4.54e-5, inactive) with low safe traversability (0.175), and appears only in simple paths. It is not on any returned sequence, has no critical membership, and is not mandatory. Its low priority is confirmed by inactive narrow label and absence from",
+      "score": 0.25,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C16",
+      "target": "C17",
+      "reason": "The connection C16-C17 is not used in any returned sequence, has zero sequence fraction, and is not mandatory on any start-goal path. Its narrow membership is inactive (0.00127), critical membership is inactive (1.125e-7), and it lacks active alternative-route label. It is a dead-end/pocket region pair with no role in ",
+      "score": 0.0555555555555555,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: dead_end",
+        "Possible unsupported positive label claim: pocket"
+      ]
+    },
+    {
+      "source": "C18",
+      "target": "C19",
+      "reason": "The connection C18-C19 is a narrow portal with safe traversability 0.179, and appears only in simple paths. It is not in any returned sequence, has low safe_portal_width (0.7), and is not mandatory. Its narrow membership is inactive (value 4.5e-5), and critical membership is inactive (1.125e-7). It lacks structural or ",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C18",
+      "target": "C21",
+      "reason": "The connection from C18 to C21 is critical (membership 0.982), appears in all three returned sequences, and has a high safe traversability (1.26). It is a mandatory path segment for all start-to-goal routes due to its structural role and high sequence fraction. This connection is not narrow, and its geometry supports a",
+      "score": 0.9999998874648379,
+      "status": "scored",
+      "review_flags": [
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C18",
+      "target": "C22",
+      "reason": "The connection from C18 to C22 is narrow (narrow membership 5.78e-8, inactive), but appears in all returned sequences and is part of a critical path. C18 has high spacious and junction membership (both very), and C22 has high corridor membership (very). The connection is traversable in all sequences and supports the go",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: corridor",
+        "Possible unsupported positive label claim: spacious",
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C19",
+      "target": "C22",
+      "reason": "The connection C19-C22 is narrow (narrow membership 0.841), with zero safe traversability due to a zero-length safe portal. It is not used in any returned sequence and has no structural role in start-to-goal paths. Despite being a narrow connection, it is not mandatory or part of any viable route. Its low traversable-1",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C19",
+      "target": "C23",
+      "reason": "The connection between C19 and C23 is narrow (narrow membership 4.47e-5, inactive), not critical, and not on any returned sequence. It has low traversability (0.18) and is not mandatory. Despite being part of a path, it is structurally minor and not essential. No label indicates high priority. Thus, query priority is 0",
+      "score": 0.0555555555555555,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C2",
+      "target": "C7",
+      "reason": "The connection 'C2' to 'C7' is labeled 'alternative_route' with membership 1.0 (very), and appears in all returned sequences only as a potential path. It is not mandatory on any simple start-goal path, but its safe portal width (3.3) is large, and it is structurally significant. The region 'C2' has high spaciousness (0",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C20",
+      "target": "C24",
+      "reason": "The connection from C20 to C24 is labeled 'narrow' with active membership 0.841, indicating a tight passage. It is not on any returned sequence and has zero traversability, making it infeasible. Despite being part of a structural path, its narrowness and zero safe traversability render it low priority. No alternative, ",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C21",
+      "target": "C24",
+      "reason": "The connection 'C21' to 'C24' is traversed in two returned sequences (sequence_1 and sequence_2), has a high sequence fraction (0.667), and is critical in the structural path with a critical membership of 0.0649. It is a narrow connection with safe traversability >1, and both regions are highly labeled as spacious and ",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: spacious",
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C21",
+      "target": "C27",
+      "reason": "The connection from C21 to C27 is used in one of three returned sequences (sequence_3), has a narrow membership (0.027) indicating tight clearance, and is labeled as a junction with active membership (0.58). It is not mandatory on all paths but appears in a critical route segment. Given its role in a key path and the 0",
+      "score": 0.85,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C23",
+      "target": "C29",
+      "reason": "The connection from C23 to C29 is a safe portal with a large safe portal width (2.2 units), high spacious membership (0.9994\u20130.9999), and is part of a critical path in the graph. It is not narrow, has no critical membership, and is not an alternative route. It is structurally significant due to its role in enabling a 1",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: spacious",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C24",
+      "target": "C25",
+      "reason": "The connection between C24 and C25 is critical (membership 0.982) and appears in all three returned sequences, with a high sequence fraction (1.0). It is a narrow connection (safe_traversability 0.3276) but is mandatory for all start-to-goal paths due to its presence in every sequence. Its high critical membership and ",
+      "score": 0.9500000000000001,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: narrow",
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C24",
+      "target": "C27",
+      "reason": "The connection C24-C27 is used in one of three returned sequences (sequence_3), has a narrow membership (0.0021) indicating tight clearance, and is labeled as junction with active membership (0.58). It is not mandatory on all paths but appears in a critical route segment. Its low traversability (0.122) and narrowness,\u96d6",
+      "score": 0.65,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C25",
+      "target": "C26",
+      "reason": "The connection C25-C26 is inactive in all returned sequences and has no active label membership. It is a dead end with high pocket and dead_end membership, and is not part of any viable path. Its narrow and critical labels are inactive, and it does not contribute to any start-to-goal route. Thus, it has minimal query-p",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: pocket"
+      ]
+    },
+    {
+      "source": "C25",
+      "target": "C30",
+      "reason": "The connection 'C25' to 'C30' is labeled 'critical' with membership 0.982, appears in all three returned sequences, and is essential for every start-to-goal path. Its safe portal is fully traversable and structurally mandatory. This high structural and route necessity justifies the highest query priority.",
+      "score": 1.0,
+      "status": "scored",
+      "review_flags": [
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C25",
+      "target": "C31",
+      "reason": "The connection from C25 to C31 has zero sequence fraction and is not used in any returned path. Its junction label is inactive (membership 0.047425, active=false), and it lacks critical or alternative route membership. It is not part of any start-to-goal sequence, has no structural role in routing, and is geometrically",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical",
+        "Possible unsupported positive label claim: alternative_route"
+      ]
+    },
+    {
+      "source": "C27",
+      "target": "C29",
+      "reason": "The connection from C27 to C29 is inactive in all returned sequences and has minimal traversability (0.156), with only a narrow portal (safe_portal_width=0.6) and low critical membership (1.125e-7). It is not part of any path and lacks structural necessity. Despite being a junction in C27, its role is marginal and not ",
+      "score": 0.1564884280848177,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C28",
+      "target": "C30",
+      "reason": "The connection from C28 to C30 is critical (membership 0.982), appears in all three returned sequences, and is a mandatory path for all start-to-goal routes. It has a high safe traversability and is structurally central, with no alternative routes using it. This makes it essential for connectivity, justifying the top-p",
+      "score": 0.9999999999771028,
+      "status": "scored",
+      "review_flags": [
+        "Possible all-path necessity claim not supported by the graph test"
+      ]
+    },
+    {
+      "source": "C29",
+      "target": "C31",
+      "reason": "The connection between C29 and C31 is inactive in all returned sequences and has no active narrow or critical membership. It is not part of any path from start to goal, and its safe traversability is low (0.245). It does not contribute to any sequence, lacks structural necessity, and has minimal geometric significance.",
+      "score": 0.15,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C3",
+      "target": "C7",
+      "reason": "The connection between C3 and C7 is labeled 'alternative_route' with very high membership (1.0), and appears in all returned sequences only as a safe portal with full clearance. It is not on any simple start-goal path, yet is structurally critical due to its role in enabling alternative routes. Its safe portal width (3",
+      "score": 0.9,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C3",
+      "target": "C8",
+      "reason": "The connection between C3 and C8 is labeled 'alternative_route' with very high membership (1.0), and appears in no returned sequence, indicating it is a side branch. Its safe portal has a narrow width (0.75), but the label 'alternative_route' is active and strong. The region C8 is spacious and has high connectivity, so",
+      "score": 0.85,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: spacious",
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C30",
+      "target": "C31",
+      "reason": "The connection from C30 to C31 has a junction label with membership 0.9990889488055994 (very active), is part of all returned sequences, and has a safe portal with traversability 0.1515137888418635. It is structurally critical and appears in all paths, with high label activation and no alternative route. This confirms ",
+      "score": 0.9999999999999999,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C4",
+      "target": "C5",
+      "reason": "The connection between C4 and C5 is a junction with high junction membership (0.999), appears in all three returned sequences, and has a safe portal with traversability 0.0878. It is structurally critical (critical membership 0.0649) and part of all start-to-goal paths. Despite narrow membership (0.1704), it is not a\u74f6\u9888",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow",
+        "Possible unsupported positive label claim: critical"
+      ]
+    },
+    {
+      "source": "C4",
+      "target": "C6",
+      "reason": "The connection between C4 and C6 is a narrow link with low safe traversability (0.198), active junction label (0.582), and appears only in one sequence (sequence_2). It is not critical, not on all paths, and has minimal structural role. Despite being part of a route, its low safe traversability and limited sequence use",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C5",
+      "target": "C6",
+      "reason": "The connection 'C5' to 'C6' is labeled 'narrow' with active membership 0.684, indicating a tight passage. It appears in one of three returned sequences (sequence_2), and its safe traversability is low (0.0095). Though not critical or mandatory, its narrowness and presence in a route make it a high-priority connection.",
+      "score": 0.8500000000000001,
+      "status": "scored",
+      "review_flags": []
+    },
+    {
+      "source": "C6",
+      "target": "C8",
+      "reason": "The connection from C6 to C8 has a narrow membership (4.54e-5) but is active in junction label (0.58), and appears in only one sequence (sequence_2). It is not mandatory on all paths, and its safe traversability is low (0.182). However, it is part of a viable route and has structural connectivity. Given the low travers",
+      "score": 0.35,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: junction",
+        "Possible unsupported positive label claim: narrow"
+      ]
+    },
+    {
+      "source": "C7",
+      "target": "C8",
+      "reason": "The connection between C7 and C8 is labeled 'alternative_route' with membership 1.0 (very), and appears in all returned sequences only as a safe portal with high traversability. It is not mandatory on all paths, but its structural role is critical due to high clearance and connectivity. The portal width (5.25) and safe",
+      "score": 0.95,
+      "status": "scored",
+      "review_flags": [
+        "Possible unsupported positive label claim: critical"
+      ]
+    }
+  ],
+  "review": {
+    "calibration": "provisional_requires_supervisor_agreement",
+    "flagged_items": 61,
+    "note": "Heuristic text flags require human review; they do not prove an error, change scores, modify labels, or reject graph elements."
+  }
+}

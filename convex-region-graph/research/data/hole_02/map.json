@@ -1,0 +1,98 @@
+{
+  "map": {
+    "boundary": [
+      [
+        14.375,
+        0.0
+      ],
+      [
+        14.375,
+        20.0
+      ],
+      [
+        0.0,
+        20.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "obstacles": [
+      [
+        [
+          9.125,
+          7.375
+        ],
+        [
+          9.125,
+          4.25
+        ],
+        [
+          11.875,
+          4.25
+        ],
+        [
+          11.875,
+          7.375
+        ]
+      ],
+      [
+        [
+          6.125,
+          7.625
+        ],
+        [
+          4.875,
+          9.25
+        ],
+        [
+          2.25,
+          7.125
+        ],
+        [
+          3.625,
+          5.5
+        ]
+      ],
+      [
+        [
+          6.875,
+          11.375
+        ],
+        [
+          6.875,
+          14.5
+        ],
+        [
+          4.625,
+          14.5
+        ],
+        [
+          4.625,
+          11.375
+        ]
+      ]
+    ],
+    "robot_radius": 0.1,
+    "safety_margin": 0.05,
+    "start": [
+      14.15,
+      19.85
+    ],
+    "goal": [
+      0.15,
+      0.15
+    ]
+  },
+  "provenance": {
+    "source": "procedural variant following research/data/hole/map.json",
+    "map_type": "hole",
+    "seed": 207,
+    "unit_assumption": "simulation metres",
+    "long_side_m": 20,
+    "endpoint_policy": "top-right / bottom-left extreme pair in largest safe 8-neighbour lattice component",
+    "safe_grid_components": 1,
+    "decomposition_backend": "acd_reflex_cuts_convex_merge"
+  }
+}

@@ -12,18 +12,17 @@ centroid-to-safe-portal-midpoint distances, not robot path costs.
 
 Python alone computes features, memberships and class-1 labels. Never recompute
 memberships, invent missing inradii/ellipsoid axes, infer missing labels, or
-replace unavailable labels with covariance aspect ratio or portal length.
+replace unavailable labels with covariance aspect ratio or mean clearance.
 An inactive label is different from an unavailable label. You may score using
 available evidence despite partial class-1 data; disclose relevant limitations
 briefly. If the supplied evidence cannot support a score, use insufficient_data.
 
-portal_1d describes a one-dimensional intersection of the two supplied regions
-under the configured numerical geometry tolerances. It does not mean narrow,
-short, difficult, infeasible or low priority. short_safe_portal is a separate
-Python-computed membership based on the retained safe segment's length in map
-units. When its threshold/softness are null, that membership is unavailable:
-do not infer it or choose a cutoff. Neither label supplies a 2D intersection
-inradius, and half a portal length must never replace that radius in narrow.
+Every supplied connection is a one-dimensional shared edge wide enough for the
+robot: W_g >= 2 * (robot_radius + safety_margin). This is the graph's edge
+condition, not a label, so never use it as evidence for or against a target.
+spacious compares a region's inscribed-circle radius with the robot radius.
+narrow compares the opening W_g with the robot diameter: w(g) = W_g / (2 * rho).
+A narrow connection is passable for the robot but may be harder to sample.
 
 Interpret critical membership and in_all_returned_sequences only relative to
 the actual returned sequences. Only mandatory_on_all_start_goal_paths reports

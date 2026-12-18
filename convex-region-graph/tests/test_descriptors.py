@@ -40,7 +40,7 @@ class DescriptorTests(unittest.TestCase):
         from region_descriptors import enrich_graph
         graph=build_graph({'regions':[
             {'id':'a','polygon':[[0,0],[1,0],[1,1],[0,1]]},
-            {'id':'b','polygon':[[1,0],[2,0],[2,1],[1,1]]}]},required_clearance=.5)
+            {'id':'b','polygon':[[1,0],[2,0],[2,1],[1,1]]}]},required_clearance=.51)
         enrich_graph(graph)
         d=graph['vertices'][0]['descriptors']
         self.assertEqual(d['degree'],1)

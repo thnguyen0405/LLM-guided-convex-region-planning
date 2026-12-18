@@ -1,0 +1,109 @@
+{
+ "map": "u_shaped_02",
+ "machine": {
+  "platform": "Linux-6.8.0-149-generic-aarch64-with-glibc2.35",
+  "machine": "aarch64",
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "shapely": "2.1.2"
+ },
+ "repeats": 10,
+ "times_ms": [
+  {
+   "acd": 228.22912500123493,
+   "graph": 8.419499999945401,
+   "features": 2186.0571679990244,
+   "labels": 5.340834000890027
+  },
+  {
+   "acd": 232.92579199915053,
+   "graph": 8.037458001126652,
+   "features": 2187.784918000034,
+   "labels": 5.312332999892533
+  },
+  {
+   "acd": 228.86862499944982,
+   "graph": 8.305625000502914,
+   "features": 2191.6167509989464,
+   "labels": 5.473791999975219
+  },
+  {
+   "acd": 229.45033399992099,
+   "graph": 8.079791999989538,
+   "features": 2193.272750999313,
+   "labels": 5.307375000484171
+  },
+  {
+   "acd": 226.4831669999694,
+   "graph": 8.329666999998153,
+   "features": 2185.4430429993954,
+   "labels": 5.640667000989197
+  },
+  {
+   "acd": 232.39254200052528,
+   "graph": 8.040875000006054,
+   "features": 2190.520626001671,
+   "labels": 5.274125000141794
+  },
+  {
+   "acd": 229.65487600049528,
+   "graph": 7.980375001352513,
+   "features": 2187.455293000312,
+   "labels": 5.487125001309323
+  },
+  {
+   "acd": 227.18983300001128,
+   "graph": 8.079082999756793,
+   "features": 2196.136626000225,
+   "labels": 5.548208000618615
+  },
+  {
+   "acd": 234.16179200103215,
+   "graph": 8.049124999160995,
+   "features": 2187.0847509999294,
+   "labels": 5.243417001111084
+  },
+  {
+   "acd": 229.04912500052887,
+   "graph": 8.088958998996532,
+   "features": 2183.6992099997588,
+   "labels": 8.985082999060978
+  }
+ ],
+ "median_ms": {
+  "acd": 229.24972950022493,
+  "graph": 8.079437499873166,
+  "features": 2187.620105500173,
+  "labels": 5.407313000432623
+ },
+ "obstacles": 7,
+ "vertices": 44,
+ "obstacle_ratio": 0.1776200000000001,
+ "reference_partition": false,
+ "python_acd_regions": 29,
+ "regions": 29,
+ "portals": 46,
+ "sequences": 3,
+ "labels": {
+  "spacious": 23,
+  "junction": 7,
+  "alternative_route": 66,
+  "corridor": 4,
+  "critical": 3,
+  "narrow": 2
+ },
+ "checks": {
+  "free_area": 328.952,
+  "coverage_error": 2.8080253547269245e-17,
+  "overlap": 0.0,
+  "all_convex": true,
+  "min_portal_width": 0.4,
+  "portals_wide_enough": true,
+  "sequences_valid": true,
+  "memberships": 312,
+  "memberships_missing": 0
+ },
+ "request_chars": [
+  56787
+ ]
+}

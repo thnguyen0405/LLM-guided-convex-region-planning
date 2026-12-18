@@ -22,7 +22,12 @@ Options include `--graph`, `--config`, `--k`, `--prompt`, `--rubric`,
 Large graphs may require more context and device memory.
 
 Outputs: `outputs/<map>/query_labeled_data_llm_01.json` and, after inference,
-`query_priority_llm_01.json`. Existing graph exports may also be retained.
+`query_priority_llm_01.json`. `graph.svg` in the same folder shows the input map,
+ACD regions and graph.
+
+Inputs: `research/data/<map>/` holds only `map.json` and `acd2d_reference.json`
+(the recorded ACD2D partition that `map.json` references, with a checksum). The graph
+is rebuilt in memory from them on every run. To export it, use `build_graph.py`.
 Old experimental outputs were removed during cleanup; no scores were converted.
 
 ## Sequences and labels
@@ -40,29 +45,33 @@ Increasing membership is sigmoid((feature-threshold)/softness); decreasing is
 one minus that value. Active defaults to >=0.5 and very to >=0.9.
 Missing memberships are null with a reason; known zero is inactive, not missing.
 
-| Label | Python definition |
-|---|---|
-| open | Region inscribed-ball radius / robot radius; increasing (5, 1) |
-| corridor | Degree 2 and inscribed-ellipsoid axis ratio; increasing (3, 0.5) |
-| junction | Degree >=3 and fraction of actual returned sequences visiting the region; increasing (0.3, 0.1) |
-| dead_end | Degree 1 excluding every endpoint-containing region |
-| pocket | Endpoint-free side of a bridge in a query-endpoint component |
-| narrow | Full-dimensional intersection inradius / robot radius; decreasing (2, 0.3) |
-| portal_1d | Region intersection dimension is 1 under configured tolerances |
-| short_safe_portal | Safe-segment length decreasing membership for 1D intersections; calibration defaults null |
-| critical | Actual returned-sequence connection fraction; increasing (0.8, 0.05) |
-| alternative_route | On a simple start-goal route after deleting the best sequence's undirected edges |
+Definitions follow report Section 3.8.2, Table 3.3, without `portal_1d`.
+
+| Label | Object | Membership |
+|---|---|---|
+| spacious | Region | increasing (5, 1) of w(R) = r_in(R) / rho |
+| corridor | Region | degree 2, and increasing (3, 0.5) of e(R) = a_max / a_min |
+| junction | Region | degree >= 3, and increasing (0.3, 0.1) of the fraction of returned sequences visiting R |
+| dead_end | Region | degree 1 and contains neither start nor goal |
+| pocket | Region | endpoint-free side of a bridge |
+| narrow | Portal | decreasing (2, 0.3) of w(g) = W_g / (2 rho) |
+| critical | Portal | increasing (0.8, 0.05) of the fraction of returned sequences using g |
+| alternative_route | Region / portal | on a simple start-goal route after deleting the best sequence's undirected edges |
+
+`portal_1d` is not a label. It is the edge condition of the region graph: R_i and R_j
+are connected if and only if their intersection is a 1D segment with
+W_g >= 2 (rho + safety_margin). `build_graph.py` enforces it (length tolerance 1e-9).
 
 Pocket and alternative-route tests require reciprocal edges. Alternative routes
 use a block-cut forest to exclude branches that only appear reachable.
 Top-k frequency is not all-path necessity: mandatory connection flags use a
 separate edge-removal reachability test. Fractions divide by actual returned count.
 
-Exact region inradii, inscribed ellipsoid ratios and full-dimensional intersection
-inradii are used only when supplied. Covariance ratio, mean clearance and portal
-half-length are not substitutes. A 1D portal has no positive 2D inradius.
-`short_safe_portal` requires explicit positive threshold and softness in map units;
-no calibration is invented. A point robot has undefined radius-normalized widths.
+`inscribed_shapes.py` computes r_in and the maximum-area inscribed ellipse of the whole
+region polygon, including artificial decomposition edges. Covariance ratio and mean
+clearance are not substitutes. W_g is the full shared edge, before clearance is removed.
+A point robot (rho = 0) has undefined relative widths, so those memberships are null.
+Configurations that still contain `open`, `portal_1d` or `short_safe_portal` are rejected.
 
 ## Scoring contract
 

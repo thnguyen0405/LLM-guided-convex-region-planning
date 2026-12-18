@@ -56,3 +56,13 @@ class ACDTests(unittest.TestCase):
             approximate_convex_decomposition(boundary, [[[1, 0], [2, 0], [2, 4], [1, 4]]])
         with self.assertRaisesRegex(ValueError, 'inside'):
             approximate_convex_decomposition(boundary, [[[3, 3], [5, 3], [5, 5], [3, 5]]])
+
+    def test_near_duplicate_vertices_do_not_hide_concave_corners(self):
+        # Regression: cuts on these maps left vertices about 1e-15 apart.
+        data = Path(__file__).resolve().parents[1] / 'research/data'
+        for name in ('narrow_05', 'hole_05', 'u_shaped_04'):
+            with self.subTest(map=name):
+                m = json.loads((data / name / 'map.json').read_text())['map']
+                for piece in approximate_convex_decomposition(m['boundary'], m['obstacles']):
+                    p = Polygon(piece)
+                    self.assertLessEqual(p.convex_hull.area - p.area, 1e-9 * p.area)

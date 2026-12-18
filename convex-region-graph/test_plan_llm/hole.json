@@ -1,0 +1,184 @@
+{
+ "map": "hole",
+ "machine": {
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.3",
+  "numpy": "2.5.4",
+  "shapely": "2.2.0"
+ },
+ "repeats": 1,
+ "times_ms": [
+  {
+   "acd": 18.23704200796783,
+   "graph": 0.8777080802246928,
+   "features": 343.82329205982387,
+   "labels": 1.265541068278253
+  }
+ ],
+ "median_ms": {
+  "acd": 18.23704200796783,
+  "graph": 0.8777080802246928,
+  "features": 343.82329205982387,
+  "labels": 1.265541068278253
+ },
+ "obstacles": 3,
+ "vertices": 16,
+ "obstacle_ratio": 0.06871603260869565,
+ "reference_partition": true,
+ "python_acd_regions": 9,
+ "regions": 9,
+ "portals": 11,
+ "sequences": 3,
+ "labels": {
+  "spacious": 9,
+  "corridor": 3,
+  "junction": 4,
+  "critical": 1
+ },
+ "checks": {
+  "free_area": 267.744140625,
+  "coverage_error": 1.1685001653092324e-38,
+  "overlap": 0.0,
+  "all_convex": true,
+  "min_portal_width": 1.875,
+  "portals_wide_enough": true,
+  "sequences_valid": true,
+  "memberships": 87,
+  "memberships_missing": 0
+ },
+ "request_chars": [
+  20295
+ ],
+ "llm": [
+  {
+   "calls": [
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 40.67634716699831
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 6.960477250046097
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 7.3047995830420405
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 7.92016070894897
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 6.9719077500049025
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 7.25224916706793
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 7.461376665974967
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 6.987427999963984
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 7.389640582958236
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.07406345801428
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 14.078743916004896
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.160683750058524
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.607392083038576
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 14.151047915918753
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.302742125000805
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 14.293847708031535
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.290585750015453
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.707176332944073
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 15.303041709004901
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 14.786058875033632
+    }
+   ],
+   "scores": {
+    "C0": 1.0,
+    "C1": 0.95,
+    "C2": 0.95,
+    "C3": 0.9999997115824039,
+    "C4": 0.95,
+    "C5": 1.0,
+    "C6": 0.95,
+    "C7": 0.9999999998385252,
+    "C8": 0.9250000000000002,
+    "C0-C1": 0.0,
+    "C0-C5": 0.98,
+    "C1-C2": 0.95,
+    "C1-C8": 0.85,
+    "C2-C3": 0.95,
+    "C2-C6": 0.95,
+    "C3-C4": 0.95,
+    "C4-C6": 0.95,
+    "C5-C7": 0.9999999998385252,
+    "C6-C7": 0.95,
+    "C7-C8": 0.95
+   },
+   "flagged": 18
+  }
+ ],
+ "llm_valid_rate": 1.0,
+ "llm_median_latency_s": 14.222447811975144
+}

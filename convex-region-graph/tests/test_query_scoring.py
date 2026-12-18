@@ -143,9 +143,8 @@ class StructuralLabelTests(unittest.TestCase):
     def test_missing_inscribed_geometry_is_not_substituted(self):
         result = prepare(graph_for([('S','A'),('A','G')]), load_config())
         middle = next(r for r in result['regions'] if r['id']=='A')
-        self.assertIsNone(middle['memberships']['open']['value'])
+        self.assertIsNone(middle['memberships']['spacious']['value'])
         self.assertIsNone(middle['memberships']['corridor']['value'])
-        self.assertIsNone(result['connections'][0]['memberships']['narrow']['value'])
         self.assertIn('not equivalent', middle['memberships']['corridor']['reason'])
 
     def test_explicit_features_and_config_control_memberships(self):
@@ -153,21 +152,22 @@ class StructuralLabelTests(unittest.TestCase):
         for r in graph['vertices']:
             r['descriptors'].update(maximum_inscribed_ball_radius=1., maximum_inscribed_ellipsoid_axis_ratio=3.)
         for e in graph['directed_edges']:
-            e['intersection_inscribed_ball_radius'] = .4
+            e['portal_width'] = .8
         config = load_config()
         result = prepare(graph, config)
         middle = next(r for r in result['regions'] if r['id']=='A')
-        self.assertAlmostEqual(middle['memberships']['open']['value'], .5)
+        self.assertAlmostEqual(middle['memberships']['spacious']['value'], .5)
         self.assertAlmostEqual(middle['memberships']['corridor']['value'], .5)
         self.assertAlmostEqual(result['connections'][0]['memberships']['narrow']['value'], .5)
-        config['label_rules']['open']['threshold'] = 6
-        self.assertFalse(prepare(graph, config)['regions'][0]['memberships']['open']['active'])
+        config['label_rules']['spacious']['threshold'] = 6
+        self.assertFalse(prepare(graph, config)['regions'][0]['memberships']['spacious']['active'])
         self.assertEqual(sigmoid(10000,0,1),1.)
 
     def test_flappy_sequences_valid_and_source_unchanged(self):
-        path = ROOT/'research/data/flappy/graph.json'
+        from build_graph import build_pipeline
+        path = ROOT/'research/data/flappy/map.json'
         before = path.read_bytes()
-        graph = json.loads(before)
+        graph, _, _ = build_pipeline(json.loads(before))
         frozen = deepcopy(graph)
         result = prepare(graph, load_config(), 'flappy')
         _, adjacency, _ = weighted_graph(graph)
@@ -184,11 +184,20 @@ class StructuralLabelTests(unittest.TestCase):
         self.assertEqual(len(result['regions']),35)
         self.assertEqual(len(result['connections']),43)
 
+    def test_prepare_file_builds_graph_from_map_and_writes_only_labels_and_svg(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)/'query_labeled_data_llm_01.json'
+            result = prepare_file(ROOT/'research/data/hole/map.json', map_name='hole', output=output)
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()),
+                             ['graph.svg', 'query_labeled_data_llm_01.json'])
+            self.assertEqual(result['source_map']['path'], 'research/data/hole/map.json')
+            self.assertEqual(len(result['regions']), 9)
+
     def test_invalid_k_and_output_overwrite(self):
         with self.assertRaises(ValueError):
             load_config(k=0)
         with self.assertRaises(ValueError):
-            prepare_file(ROOT/'research/data/flappy/graph.json',output=ROOT/'research/data/flappy/graph.json')
+            prepare_file(ROOT/'research/data/flappy/map.json',output=ROOT/'research/data/flappy/map.json')
         with self.assertRaises(ValueError):
             score_map('flappy',output=ROOT/'outputs/flappy/scores.json',prepare_only=True)
 
@@ -233,7 +242,7 @@ class ScoringContractTests(unittest.TestCase):
                        {'status':'scored','score':math.inf,'reason':'x'},
                        {'status':'infeasible','score':None,'reason':'x'},
                        {'status':'insufficient_data','score':0,'reason':'x'},
-                       {'status':'scored','score':0.7,'reason':'x','labels':['open']}]:
+                       {'status':'scored','score':0.7,'reason':'x','labels':['spacious']}]:
             with self.assertRaises(ValueError):
                 validate_answer(answer)
         with self.assertRaises(ValueError):

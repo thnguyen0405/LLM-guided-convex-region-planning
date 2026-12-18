@@ -1,0 +1,108 @@
+{
+ "map": "flappy_02",
+ "machine": {
+  "platform": "Linux-6.8.0-149-generic-aarch64-with-glibc2.35",
+  "machine": "aarch64",
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "shapely": "2.1.2"
+ },
+ "repeats": 10,
+ "times_ms": [
+  {
+   "acd": 307.15670800054795,
+   "graph": 10.47649999964051,
+   "features": 2928.596751000441,
+   "labels": 7.090000000971486
+  },
+  {
+   "acd": 308.1710840015148,
+   "graph": 10.545582999839098,
+   "features": 3078.4492929997214,
+   "labels": 6.93933399998059
+  },
+  {
+   "acd": 346.1230829998385,
+   "graph": 10.707000001275446,
+   "features": 3419.6857099996123,
+   "labels": 6.414958001187188
+  },
+  {
+   "acd": 331.511500000488,
+   "graph": 11.080874999606749,
+   "features": 3105.069500999889,
+   "labels": 6.930457999260398
+  },
+  {
+   "acd": 355.35291700034577,
+   "graph": 10.652708000634448,
+   "features": 3179.006793998269,
+   "labels": 7.221291998575907
+  },
+  {
+   "acd": 320.3479579970008,
+   "graph": 24.322790999576682,
+   "features": 3044.4455849974474,
+   "labels": 6.338167000649264
+  },
+  {
+   "acd": 333.0739580014779,
+   "graph": 11.437250002927613,
+   "features": 3151.2498349984526,
+   "labels": 7.3437499995634425
+  },
+  {
+   "acd": 328.034458001639,
+   "graph": 11.02970799911418,
+   "features": 3107.4703759986733,
+   "labels": 7.088874997862149
+  },
+  {
+   "acd": 300.3301659991848,
+   "graph": 10.608500000671484,
+   "features": 2926.6473349998705,
+   "labels": 6.873375001305249
+  },
+  {
+   "acd": 301.05483299848856,
+   "graph": 10.581208000076003,
+   "features": 2915.5658339986985,
+   "labels": 6.448374999308726
+  }
+ ],
+ "median_ms": {
+  "acd": 324.1912079993199,
+  "graph": 10.679854000954947,
+  "features": 3091.759396999805,
+  "labels": 6.934895999620494
+ },
+ "obstacles": 8,
+ "vertices": 64,
+ "obstacle_ratio": 0.05781396438612933,
+ "reference_partition": false,
+ "python_acd_regions": 34,
+ "regions": 34,
+ "portals": 46,
+ "sequences": 3,
+ "labels": {
+  "spacious": 24,
+  "corridor": 5,
+  "junction": 12,
+  "narrow": 3,
+  "critical": 9
+ },
+ "checks": {
+  "free_area": 321.7,
+  "coverage_error": 4.843650318761371e-17,
+  "overlap": -1.7669698122725526e-16,
+  "all_convex": true,
+  "min_portal_width": 0.4,
+  "portals_wide_enough": true,
+  "sequences_valid": true,
+  "memberships": 342,
+  "memberships_missing": 0
+ },
+ "request_chars": [
+  61164
+ ]
+}

@@ -14,13 +14,8 @@ from collections import deque
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CONFIG = ROOT / 'structural_scoring_config.json'
-PORTAL_RULE_DEFAULTS = {
-    'portal_1d': {'rule': 'region_intersection_dimension_equals_one',
-                  'length_tolerance': 1e-9, 'area_tolerance': 1e-9},
-    'short_safe_portal': {
-        'rule': 'decreasing_membership_of_safe_portal_length_for_1d_intersection',
-        'threshold': None, 'softness': None},
-}
+# Labels of earlier versions; silently ignoring them would hide an outdated config.
+REMOVED_LABELS = ('open', 'portal_1d', 'short_safe_portal')
 
 
 def digest(path):
@@ -34,24 +29,13 @@ def load_config(path=DEFAULT_CONFIG, k=None):
     if type(config['k']) is not int or config['k'] < 1:
         raise ValueError('k must be a positive integer')
     rules = config['label_rules']
-    # Older custom configuration files acquire explicit, uncalibrated defaults.
-    for name, default in PORTAL_RULE_DEFAULTS.items():
-        rules.setdefault(name, deepcopy(default))
-        if rules[name].get('rule') != default['rule']:
-            raise ValueError(f'Unsupported {name} rule')
-    for key in ('length_tolerance', 'area_tolerance'):
-        value = rules['portal_1d'][key]
-        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
-            raise ValueError(f'portal_1d.{key} must be finite and positive')
-    threshold, softness = (rules['short_safe_portal'][key] for key in ('threshold', 'softness'))
-    if (threshold is None) != (softness is None):
-        raise ValueError('Set both short_safe_portal threshold and softness, or leave both null')
-    if threshold is not None and any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0
-                                     for v in (threshold, softness)):
-        raise ValueError('short_safe_portal threshold and softness must be finite and positive')
+    outdated = [name for name in REMOVED_LABELS if name in rules]
+    if outdated:
+        raise ValueError(f'Outdated label rules {outdated}: use spacious and the opening-width narrow; '
+                         'the 1D shared-edge test is now the graph edge condition')
     if not 0 <= rules['active_at'] <= rules['very_at'] <= 1:
         raise ValueError('Require 0 <= active_at <= very_at <= 1')
-    for name in ('open', 'corridor', 'junction', 'narrow', 'critical'):
+    for name in ('spacious', 'corridor', 'junction', 'narrow', 'critical'):
         r = rules[name]
         if not math.isfinite(r['threshold']) or not math.isfinite(r['softness']) or r['softness'] <= 0:
             raise ValueError(f'Invalid membership settings: {name}')
@@ -63,7 +47,7 @@ def load_config(path=DEFAULT_CONFIG, k=None):
     if rules['alternative_route']['rule'] != 'simple_path_edge_disjoint_from_best_sequence':
         raise ValueError('Unsupported alternative-route rule')
     if config['feature_definitions']['width_normalizer'] != 'robot_radius':
-        raise ValueError('This vocabulary normalizes widths by robot_radius only')
+        raise ValueError('This vocabulary normalizes region widths by robot_radius only')
     return config
 
 
@@ -108,8 +92,6 @@ def weighted_graph(graph):
         portal = edge.get('safe_portal')
         if not portal or len(portal) != 2 or not all(finite_point(p) for p in portal):
             raise ValueError(f'Missing or invalid safe_portal: {a}->{b}')
-        if math.dist(*portal) <= 0:
-            raise ValueError('A retained safe portal must have positive length')
         midpoint = [(portal[0][i] + portal[1][i]) / 2 for i in (0, 1)]
         cost = math.dist(vertices[a]['centroid'], midpoint) + math.dist(midpoint, vertices[b]['centroid'])
         if not math.isfinite(cost) or cost <= 0:
@@ -289,73 +271,8 @@ def optional_positive(value):
     if value is None:
         return None
     if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0:
-        raise ValueError('Optional inscribed geometry must be finite and positive')
+        raise ValueError('Optional geometry must be finite and positive')
     return value
-
-
-def intersection_geometry(left, right, settings):
-    """Classify the supplied region intersection without altering its polygons.
-
-    Use the graph builder's collinearity tolerance for rounded shared edges:
-    exact GEOS intersections can collapse these to a point or an empty set.
-    A positive-area overlap above the configured area tolerance takes priority.
-    The safe-portal segment alone is never evidence about intersection dimension.
-    """
-    from shapely.geometry import Polygon
-    from shapely.errors import GEOSException
-    from build_graph import shared_portal
-
-    try:
-        polygons = []
-        for vertex in (left, right):
-            raw = vertex['polygon']
-            if len(raw) < 3 or not all(finite_point(p) for p in raw):
-                raise ValueError('requires finite region polygons with at least three vertices')
-            points = [tuple(float(v) for v in p) for p in raw]
-            shape = Polygon(points)
-            if not shape.is_valid or shape.is_empty or shape.area <= 0:
-                raise ValueError('requires valid, positive-area region polygons')
-            polygons.append((points, shape))
-        overlap = polygons[0][1].intersection(polygons[1][1])
-        area = overlap.area
-        if area > settings['area_tolerance']:
-            return {'dimension': 2, 'method': 'polygon_intersection_area',
-                    'area': area, 'shared_boundary_length': None}
-        portal = shared_portal(polygons[0][0], polygons[1][0], settings['length_tolerance'])
-        if portal is not None and math.dist(*portal) > settings['length_tolerance']:
-            return {'dimension': 1, 'method': 'shared_boundary_with_graph_tolerance',
-                    'area': area, 'shared_boundary_length': math.dist(*portal)}
-        if not overlap.is_empty and overlap.length > settings['length_tolerance']:
-            return {'dimension': 1, 'method': 'polygon_intersection_length',
-                    'area': area, 'shared_boundary_length': overlap.length}
-        return {'dimension': -1 if overlap.is_empty else 0,
-                'method': 'polygon_intersection_empty' if overlap.is_empty else 'polygon_intersection_point',
-                'area': area, 'shared_boundary_length': None}
-    except (KeyError, TypeError, ValueError, GEOSException) as error:
-        return {'dimension': None, 'method': 'unavailable', 'area': None,
-                'shared_boundary_length': None,
-                'reason': f'Cannot determine region-intersection dimension: {error}'}
-
-
-def portal_memberships(geometry, length, config):
-    """Keep dimensional type, retained segment length and narrowness separate."""
-    dimension = geometry['dimension']
-    type_value = None if dimension is None else float(dimension == 1)
-    labels = {'portal_1d': membership(type_value, config, geometry.get('reason'))}
-    rule = config['label_rules']['short_safe_portal']
-    if dimension is None:
-        value, reason = None, geometry.get('reason')
-    elif dimension != 1:
-        value, reason = 0.0, None
-    elif rule['threshold'] is None or rule['softness'] is None:
-        value = None
-        reason = ('Requires explicit short_safe_portal threshold and softness in input map length units; '
-                  'no default calibration is assumed.')
-    else:
-        value = sigmoid(length, rule['threshold'], rule['softness'], decreasing=True)
-        reason = None
-    labels['short_safe_portal'] = membership(value, config, reason)
-    return labels
 
 
 def prepare(graph, config, map_name='custom'):
@@ -422,7 +339,7 @@ def prepare(graph, config, map_name='custom'):
         width_reason = 'Requires maximum_inscribed_ball_radius and positive robot_radius; covariance/clearance are not substitutes.'
         shape_reason = 'Requires maximum_inscribed_ellipsoid_axis_ratio; covariance aspect_ratio is not equivalent.'
         labels = {
-            'open': membership(sigmoid(width, **rules['open']) if width is not None else None, config, width_reason),
+            'spacious': membership(sigmoid(width, **rules['spacious']) if width is not None else None, config, width_reason),
             'corridor': membership(0. if degree != rules['corridor']['degree'] else
                                   sigmoid(elongation, rules['corridor']['threshold'], rules['corridor']['softness'])
                                   if elongation is not None else None, config, shape_reason),
@@ -453,21 +370,17 @@ def prepare(graph, config, map_name='custom'):
     connections = []
     for a, b in sorted({edge_key(a, b) for a, b in edges}):
         original = edges.get((a, b), edges.get((b, a)))
-        geometry = intersection_geometry(vertices[a], vertices[b], rules['portal_1d'])
         safe_length = math.dist(*original['safe_portal'])
         fraction = sum(any(edge_key(u, v) == (a, b) for u, v in zip(p, p[1:])) for p in paths) / count if count else None
         mandatory = not set(goals).intersection(reachable(adjacency, starts, {(a, b), (b, a)})) if count else None
-        # Current shared-boundary portals are line segments, not full-dimensional
-        # intersections with a positive inscribed-ball radius. Do not use W/2.
-        inradius = optional_positive(original.get('intersection_inscribed_ball_radius'))
-        if geometry['dimension'] == 1 and inradius is not None:
-            raise ValueError(f'Connection {a}-{b}: a 1D intersection cannot have a positive 2D intersection inradius')
-        width = inradius / robot_radius if inradius is not None and robot_radius else None
+        # Every graph edge is a 1D portal by construction, so dim g = 1 needs no test.
+        # W_g is the full opening, before clearance is removed from its ends.
+        opening = optional_positive(original.get('portal_width'))
+        width = opening / (2 * robot_radius) if opening is not None and robot_radius else None
         labels = {
-            **portal_memberships(geometry, safe_length, config),
             'narrow': membership(sigmoid(width, rules['narrow']['threshold'], rules['narrow']['softness'], True)
                                  if width is not None else None, config,
-                                 'Requires full-dimensional intersection_inscribed_ball_radius; a 1D safe portal length is not that radius.'),
+                                 'Requires portal_width (the opening W_g) and positive robot_radius.'),
             'critical': membership(sigmoid(fraction, **rules['critical']) if fraction is not None else None,
                                    config, common_reason),
             'alternative_route': membership(float((a, b) in alternative_edges) if reciprocal and count else None,
@@ -481,24 +394,20 @@ def prepare(graph, config, map_name='custom'):
                             'safe_portal_midpoint': original['safe_portal_midpoint'],
                             'weight': original['weight'],
                             'structural_features': {'sequence_fraction': fraction,
-                                'intersection_dimension': geometry['dimension'],
-                                'intersection_dimension_method': geometry['method'],
-                                'intersection_area': geometry['area'],
-                                'shared_boundary_length': geometry['shared_boundary_length'],
                                 'safe_portal_length': safe_length,
                                 'on_any_simple_start_goal_path': (a, b) in route_edges if reciprocal and count else None,
                                 'in_all_returned_sequences': fraction == 1 if count else None,
                                 'mandatory_on_all_start_goal_paths': mandatory,
-                                'intersection_inscribed_ball_radius': inradius, 'normalized_width': width,
+                                'portal_width': opening, 'normalized_width': width,
                                 'on_returned_sequences': [s['id'] for s, p in zip(sequences, paths)
                                     if any(edge_key(u, v) == (a, b) for u, v in zip(p, p[1:]))]},
                             'memberships': labels, 'labels': [n for n, label in labels.items() if label['active']]})
         for name, label in labels.items():
             if label['status'] == 'unavailable':
                 missing.append(f'Connection {a}-{b}: {name}: {label["reason"]}')
-    return {'schema': 'query-structural-data/v1', 'map': map_name,
+    return {'schema': 'query-structural-data/v2', 'map': map_name,
             'map_metadata': {key: deepcopy(graph[key]) for key in
-                             ('map_metrics', 'descriptor_metadata', 'decomposition', 'pipeline') if key in graph},
+                             ('map_metrics', 'edge_condition', 'descriptor_metadata', 'decomposition', 'pipeline') if key in graph},
             'planning': {**deepcopy(graph.get('planning', {})),
                          'start_regions': starts, 'goal_regions': goals,
                          'start_region': starts[0] if starts else None,
@@ -514,38 +423,62 @@ def prepare(graph, config, map_name='custom'):
                 'Critical membership uses the returned k sequences; fraction 1 does not prove an all-path mandatory connection.',
                 'All-path mandatory flags use graph reachability after deleting both directions of the connection.',
                 'No class-2 labels, online feedback, Bayes, Thompson sampling, or planner integration.',
-                'Inscribed geometry is used only when explicitly supplied; no covariance or clearance substitution.',
-                'portal_1d is a geometric type, not a narrowness or feasibility judgment.',
-                'short_safe_portal uses retained segment length, not a 2D inradius; calibration defaults are null.',
+                'Inscribed shapes use the whole region polygon, including artificial decomposition edges.',
+                'Every connection is a 1D shared edge with W_g >= 2 * (robot_radius + safety_margin); this is the edge condition, not a label.',
+                'All label thresholds are initial proposals, not calibrated on a benchmark.',
                 'Alternative-route labels test all simple routes edge-disjoint from the best sequence on reciprocal graphs.']}
 
 
-def prepare_file(graph_path, config_path=DEFAULT_CONFIG, k=None, map_name='custom', output=None):
-    graph_path = Path(graph_path)
+def map_path(map_name):
+    return ROOT / 'research/data' / map_name / 'map.json'
+
+
+def portable_path(path):
+    path = Path(path).resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+
+
+def prepare_file(source_path, config_path=DEFAULT_CONFIG, k=None, map_name='custom', output=None):
+    """Prepare labels from a map.json (graph is built in memory) or an explicit graph JSON.
+
+    For map input, graph.svg is written beside the output file.
+    """
+    source_path = Path(source_path)
     config = load_config(config_path, k)
-    graph = json.loads(graph_path.read_text(encoding='utf-8'))
+    source = json.loads(source_path.read_text(encoding='utf-8'))
+    map_geometry = None
+    if 'map' in source:
+        from build_graph import build_pipeline
+        graph, _, map_geometry = build_pipeline(source)
+    else:
+        graph = source
     result = prepare(graph, config, map_name)
-    result['source_graph'] = {'path': str(graph_path.resolve()), 'sha256': digest(graph_path)}
-    result['source_config'] = {'path': str(Path(config_path).resolve()), 'sha256': digest(config_path)}
+    result['source_map' if map_geometry else 'source_graph'] = {
+        'path': portable_path(source_path), 'sha256': digest(source_path)}
+    result['source_config'] = {'path': portable_path(config_path), 'sha256': digest(config_path)}
     if output:
-        if Path(output).resolve() in (graph_path.resolve(), Path(config_path).resolve()):
-            raise ValueError('Output must not overwrite source graph/config')
+        if Path(output).resolve() in (source_path.resolve(), Path(config_path).resolve()):
+            raise ValueError('Output must not overwrite source map/graph/config')
         Path(output).parent.mkdir(parents=True, exist_ok=True)
         Path(output).write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+        if map_geometry:
+            from build_graph import svg_visualization
+            Path(output).with_name('graph.svg').write_text(
+                svg_visualization(graph, width=1500, map_geometry=map_geometry), encoding='utf-8')
     return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--map', default='flappy')
-    parser.add_argument('--graph', type=Path)
+    parser.add_argument('--graph', type=Path, help='Explicit graph JSON; defaults to building from the input map')
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     parser.add_argument('--k', type=int)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    result = prepare_file(args.graph or ROOT / 'research/data' / args.map / 'graph.json',
+    result = prepare_file(args.graph or map_path(args.map),
                           args.config, args.k, args.map,
-                          args.output or ROOT / 'outputs' / args.map / 'query_labeled_data.json')
+                          args.output or ROOT / 'outputs' / args.map / 'query_labeled_data_llm_01.json')
     print(f"Prepared {len(result['regions'])} regions, {len(result['connections'])} connections; "
           f"{result['query']['returned_k']} sequences ({result['query']['status']}).")
     print(f"Unavailable feature/label entries: {len(result['missing_features'])}")

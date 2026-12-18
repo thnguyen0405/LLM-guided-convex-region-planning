@@ -1,0 +1,106 @@
+{
+ "map": "hole_05",
+ "machine": {
+  "platform": "Linux-6.8.0-149-generic-aarch64-with-glibc2.35",
+  "machine": "aarch64",
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "shapely": "2.1.2"
+ },
+ "repeats": 10,
+ "times_ms": [
+  {
+   "acd": 43.34625000046799,
+   "graph": 1.0685420002118917,
+   "features": 607.101417001104,
+   "labels": 1.726959000734496
+  },
+  {
+   "acd": 48.06441599976097,
+   "graph": 1.1107919999631122,
+   "features": 597.8848340000695,
+   "labels": 1.4440830000239657
+  },
+  {
+   "acd": 44.137958000646904,
+   "graph": 1.330749999397085,
+   "features": 599.4030419988121,
+   "labels": 1.4536250000674045
+  },
+  {
+   "acd": 43.466416998853674,
+   "graph": 1.0862090002774494,
+   "features": 610.7589170005667,
+   "labels": 1.517833999969298
+  },
+  {
+   "acd": 43.603290998362354,
+   "graph": 1.081708000128856,
+   "features": 600.6285840012424,
+   "labels": 1.4749590009159874
+  },
+  {
+   "acd": 44.88549999950919,
+   "graph": 1.0954579993267544,
+   "features": 598.8728339998488,
+   "labels": 1.4094580001255963
+  },
+  {
+   "acd": 43.01550000127463,
+   "graph": 1.0815829991770443,
+   "features": 608.6206250001851,
+   "labels": 1.4617090000683675
+  },
+  {
+   "acd": 43.43679200064798,
+   "graph": 1.0729999994509853,
+   "features": 598.2350840004074,
+   "labels": 1.4158750000206055
+  },
+  {
+   "acd": 43.390582999563776,
+   "graph": 1.1219170010008384,
+   "features": 594.988208000359,
+   "labels": 1.6221660007431637
+  },
+  {
+   "acd": 46.23541599903547,
+   "graph": 1.0999170008290093,
+   "features": 600.6110420003097,
+   "labels": 4.243082999892067
+  }
+ ],
+ "median_ms": {
+  "acd": 43.534853998608014,
+  "graph": 1.0908334998021019,
+  "features": 600.0070419995609,
+  "labels": 1.4683340004921774
+ },
+ "obstacles": 3,
+ "vertices": 16,
+ "obstacle_ratio": 0.07,
+ "reference_partition": false,
+ "python_acd_regions": 9,
+ "regions": 9,
+ "portals": 13,
+ "sequences": 3,
+ "labels": {
+  "spacious": 9,
+  "alternative_route": 17,
+  "junction": 5
+ },
+ "checks": {
+  "free_area": 267.375,
+  "coverage_error": 0.0,
+  "overlap": 0.0,
+  "all_convex": true,
+  "min_portal_width": 0.44194174,
+  "portals_wide_enough": true,
+  "sequences_valid": true,
+  "memberships": 93,
+  "memberships_missing": 0
+ },
+ "request_chars": [
+  21435
+ ]
+}

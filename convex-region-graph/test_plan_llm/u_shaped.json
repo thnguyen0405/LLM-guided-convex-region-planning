@@ -1,0 +1,524 @@
+{
+ "map": "u_shaped",
+ "machine": {
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.3",
+  "numpy": "2.5.4",
+  "shapely": "2.2.0"
+ },
+ "repeats": 1,
+ "times_ms": [
+  {
+   "acd": 107.25020908284932,
+   "graph": 9.314084076322615,
+   "features": 1773.0482920305803,
+   "labels": 5.271625006571412
+  }
+ ],
+ "median_ms": {
+  "acd": 107.25020908284932,
+  "graph": 9.314084076322615,
+  "features": 1773.0482920305803,
+  "labels": 5.271625006571412
+ },
+ "obstacles": 7,
+ "vertices": 54,
+ "obstacle_ratio": 0.19512499999999983,
+ "reference_partition": false,
+ "python_acd_regions": 32,
+ "regions": 32,
+ "portals": 44,
+ "sequences": 3,
+ "labels": {
+  "corridor": 4,
+  "alternative_route": 24,
+  "spacious": 18,
+  "junction": 11,
+  "dead_end": 3,
+  "pocket": 3,
+  "critical": 7,
+  "narrow": 3
+ },
+ "checks": {
+  "free_area": 321.95,
+  "coverage_error": 4.07648810593516e-18,
+  "overlap": 1.7655977282437652e-16,
+  "all_convex": true,
+  "min_portal_width": 0.3,
+  "portals_wide_enough": true,
+  "sequences_valid": true,
+  "memberships": 324,
+  "memberships_missing": 0
+ },
+ "request_chars": [
+  57029
+ ],
+ "llm": [
+  {
+   "calls": [
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 143.27263733302243
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.680573042016476
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.940148083958775
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.425900875008665
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.83649862499442
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.71162870794069
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.158049499965273
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.702525999979116
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 14.107073833001778
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.995369500014931
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 11.443558625061996
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 14.28305745893158
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.464451291016303
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.019365084008314
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 14.625393416034058
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 11.91525979200378
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.143851042026654
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.033200999954715
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.983528916956857
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.71628608298488
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.938675958896056
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 14.053157958085649
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.889330958016217
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.723255792050622
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.03721083397977
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.979411041014828
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.077970082988031
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 16.335201582987793
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.369262916967273
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 13.489571625017561
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.284128583036363
+    },
+    {
+     "task": "query_region_priority",
+     "valid": true,
+     "latency_s": 12.109353583073243
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 25.297867292072624
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.599090292002074
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.356303166016005
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.196123333997093
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 28.413276582956314
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.596860625082627
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.26070295891259
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.412101416965015
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.38704370893538
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.6702545840526
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 28.778416707995348
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 28.155863874941133
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.954695041058585
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.67356570798438
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.798431874951348
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 25.487688166904263
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 23.889219208038412
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.93263658299111
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.957303458009847
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.398632999975234
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.39902616594918
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.63921745796688
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.05243625002913
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.798826458049007
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.049068375024945
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 31.535175541997887
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.66296833299566
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 26.994776000035927
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 30.149918834096752
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 30.949080332997255
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 28.37513612501789
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 25.957826249999925
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 28.70901574997697
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.434584875009023
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.23710404196754
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 28.726043207920156
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.062622874975204
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 27.47645958396606
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.89371783309616
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 31.106951333000325
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 30.69468879199121
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 30.604320500046015
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 30.57044250005856
+    },
+    {
+     "task": "query_connection_priority",
+     "valid": true,
+     "latency_s": 29.34447516698856
+    }
+   ],
+   "scores": {
+    "C0": 0.95,
+    "C1": 0.9999724643088853,
+    "C2": 0.95,
+    "C3": 0.85,
+    "C4": 0.9500000000000001,
+    "C5": 0.95,
+    "C6": 0.75,
+    "C7": 0.95,
+    "C8": 0.95,
+    "C9": 0.35,
+    "C10": 1.0,
+    "C11": 0.9999999999771028,
+    "C12": 0.85,
+    "C13": 0.95,
+    "C14": 0.95,
+    "C15": 0.95,
+    "C16": 0.95,
+    "C17": 0.9999999999999999,
+    "C18": 0.9999998874648379,
+    "C19": 0.35,
+    "C20": 0.9500000000000001,
+    "C21": 0.95,
+    "C22": 0.95,
+    "C23": 0.95,
+    "C24": 0.9500000000000001,
+    "C25": 0.95,
+    "C26": 0.9999999999999999,
+    "C27": 0.9500000000000001,
+    "C28": 1.0,
+    "C29": 0.95,
+    "C30": 0.95,
+    "C31": 0.15,
+    "C0-C1": 0.95,
+    "C0-C3": 0.8500000000000001,
+    "C1-C4": 0.9999999999999999,
+    "C1-C9": 0.9999999999999999,
+    "C10-C12": 0.85,
+    "C10-C18": 1.0,
+    "C10-C5": 0.99,
+    "C11-C2": 0.95,
+    "C11-C28": 0.95,
+    "C12-C9": 0.35,
+    "C13-C16": 0.3577551728243938,
+    "C13-C8": 0.35,
+    "C14-C16": 0.85,
+    "C14-C7": 0.8,
+    "C14-C8": 0.35,
+    "C15-C23": 0.35,
+    "C15-C9": 0.25,
+    "C16-C17": 0.0555555555555555,
+    "C18-C19": 0.15,
+    "C18-C21": 0.9999998874648379,
+    "C18-C22": 0.9500000000000001,
+    "C19-C22": 0.15,
+    "C19-C23": 0.0555555555555555,
+    "C2-C7": 0.95,
+    "C20-C24": 0.15,
+    "C21-C24": 0.9500000000000001,
+    "C21-C27": 0.85,
+    "C23-C29": 0.95,
+    "C24-C25": 0.9500000000000001,
+    "C24-C27": 0.65,
+    "C25-C26": 0.15,
+    "C25-C30": 1.0,
+    "C25-C31": 0.15,
+    "C27-C29": 0.1564884280848177,
+    "C28-C30": 0.9999999999771028,
+    "C29-C31": 0.15,
+    "C3-C7": 0.9,
+    "C3-C8": 0.85,
+    "C30-C31": 0.9999999999999999,
+    "C4-C5": 0.95,
+    "C4-C6": 0.35,
+    "C5-C6": 0.8500000000000001,
+    "C6-C8": 0.35,
+    "C7-C8": 0.95
+   },
+   "flagged": 61
+  }
+ ],
+ "llm_valid_rate": 1.0,
+ "llm_median_latency_s": 26.50448102102382
+}

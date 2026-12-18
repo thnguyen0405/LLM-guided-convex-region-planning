@@ -1,0 +1,140 @@
+{
+  "map": {
+    "boundary": [
+      [
+        20.0,
+        0.0
+      ],
+      [
+        20.0,
+        1.0
+      ],
+      [
+        16.6,
+        1.0
+      ],
+      [
+        16.6,
+        19.0
+      ],
+      [
+        20.0,
+        19.0
+      ],
+      [
+        20.0,
+        20.0
+      ],
+      [
+        0.0,
+        20.0
+      ],
+      [
+        0.0,
+        19.0
+      ],
+      [
+        14.6,
+        19.0
+      ],
+      [
+        14.6,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "obstacles": [
+      [
+        [
+          16.0,
+          1.0
+        ],
+        [
+          15.8,
+          1.0
+        ],
+        [
+          15.8,
+          0.6
+        ]
+      ],
+      [
+        [
+          15.4,
+          4.0
+        ],
+        [
+          15.2,
+          3.2
+        ],
+        [
+          16.0,
+          3.2
+        ],
+        [
+          16.0,
+          3.6
+        ]
+      ],
+      [
+        [
+          16.2,
+          13.4
+        ],
+        [
+          15.4,
+          13.8
+        ],
+        [
+          14.8,
+          13.4
+        ],
+        [
+          15.6,
+          12.6
+        ]
+      ],
+      [
+        [
+          8.6,
+          19.6
+        ],
+        [
+          8.4,
+          19.4
+        ],
+        [
+          8.8,
+          19.2
+        ]
+      ]
+    ],
+    "robot_radius": 0.1,
+    "safety_margin": 0.05,
+    "start": [
+      19.85,
+      19.85
+    ],
+    "goal": [
+      0.15,
+      0.15
+    ]
+  },
+  "provenance": {
+    "source": "procedural variant following research/data/narrow/map.json",
+    "map_type": "narrow",
+    "seed": 307,
+    "unit_assumption": "simulation metres",
+    "long_side_m": 20,
+    "endpoint_policy": "top-right / bottom-left extreme pair in largest safe 8-neighbour lattice component",
+    "safe_grid_components": 1,
+    "decomposition_backend": "acd_reflex_cuts_convex_merge"
+  }
+}

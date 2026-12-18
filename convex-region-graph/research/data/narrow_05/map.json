@@ -1,0 +1,144 @@
+{
+  "map": {
+    "boundary": [
+      [
+        20.0,
+        0.0
+      ],
+      [
+        20.0,
+        1.0
+      ],
+      [
+        11.0,
+        1.0
+      ],
+      [
+        11.0,
+        18.8
+      ],
+      [
+        20.0,
+        18.8
+      ],
+      [
+        20.0,
+        20.0
+      ],
+      [
+        0.0,
+        20.0
+      ],
+      [
+        0.0,
+        18.8
+      ],
+      [
+        8.6,
+        18.8
+      ],
+      [
+        8.6,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "obstacles": [
+      [
+        [
+          6.2,
+          0.4
+        ],
+        [
+          6.0,
+          0.6
+        ],
+        [
+          5.8,
+          0.2
+        ],
+        [
+          6.2,
+          0.2
+        ]
+      ],
+      [
+        [
+          9.6,
+          4.6
+        ],
+        [
+          10.0,
+          5.4
+        ],
+        [
+          9.2,
+          6.0
+        ],
+        [
+          8.8,
+          5.2
+        ]
+      ],
+      [
+        [
+          9.8,
+          13.2
+        ],
+        [
+          10.8,
+          14.2
+        ],
+        [
+          10.2,
+          14.4
+        ]
+      ],
+      [
+        [
+          7.4,
+          19.4
+        ],
+        [
+          7.8,
+          19.0
+        ],
+        [
+          7.8,
+          19.6
+        ],
+        [
+          7.6,
+          19.6
+        ]
+      ]
+    ],
+    "robot_radius": 0.1,
+    "safety_margin": 0.05,
+    "start": [
+      19.85,
+      19.85
+    ],
+    "goal": [
+      0.15,
+      0.15
+    ]
+  },
+  "provenance": {
+    "source": "procedural variant following research/data/narrow/map.json",
+    "map_type": "narrow",
+    "seed": 507,
+    "unit_assumption": "simulation metres",
+    "long_side_m": 20,
+    "endpoint_policy": "top-right / bottom-left extreme pair in largest safe 8-neighbour lattice component",
+    "safe_grid_components": 1,
+    "decomposition_backend": "acd_reflex_cuts_convex_merge"
+  }
+}

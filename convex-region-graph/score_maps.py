@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from prepare_scoring_data import ROOT, DEFAULT_CONFIG, prepare_file, digest
+from prepare_scoring_data import ROOT, DEFAULT_CONFIG, prepare_file, digest, map_path
 
 MODEL = 'qwen3:4b-instruct'
 DEFAULT_PROMPT = ROOT / 'query_scoring_prompt.txt'
@@ -124,11 +124,9 @@ def explanation_review_flags(answer, item, connection=False):
     reason = answer['reason'].lower()
     flags = []
     terms = {'junction': r'\bjunction\b', 'corridor': r'\bcorridor\b',
-             'open': r'\bopen\b', 'dead_end': r'\bdead[- ]end\b',
+             'spacious': r'\bspacious\b', 'dead_end': r'\bdead[- ]end\b',
              'pocket': r'\bpocket\b', 'narrow': r'\bnarrow\b',
              'critical': r'\bcritical\b', 'alternative_route': r'\balternative route\b'}
-    terms.update({'portal_1d': r'\bportal[_ -]1d\b|\b1d portal\b',
-                  'short_safe_portal': r'\bshort[_ -]safe[_ -]portal\b'})
     for label, pattern in terms.items():
         for match in re.finditer(pattern, reason):
             prefix = reason[max(0, match.start()-45):match.start()]
@@ -229,7 +227,7 @@ def score_map(map_name, *, graph=None, config=DEFAULT_CONFIG, k=None,
               prepared_output=None, output=None, prompt=DEFAULT_PROMPT,
               model=MODEL, resume=False, prepare_only=False, base_url='http://localhost:11434',
               rubric=DEFAULT_RUBRIC, num_ctx=32768):
-    graph = Path(graph or ROOT / 'research/data' / map_name / 'graph.json')
+    graph = Path(graph or map_path(map_name))
     prepared_output = Path(prepared_output or ROOT / 'outputs' / map_name / 'query_labeled_data_llm_01.json')
     output = Path(output or ROOT / 'outputs' / map_name / 'query_priority_llm_01.json')
     protected = {graph.resolve(), Path(config).resolve(), Path(prompt).resolve(), Path(rubric).resolve()}
@@ -237,7 +235,7 @@ def score_map(map_name, *, graph=None, config=DEFAULT_CONFIG, k=None,
                      ('scores.json', 'query_priority_scores.json', 'query_priority_scores_portal_1d.json',
                       'query_priority_weights_01.json', 'query_priority_weights_01_initial_review.json'))
     if prepared_output.resolve() in protected or output.resolve() in protected or output.resolve() == prepared_output.resolve():
-        raise ValueError('New artifacts must not overwrite graph, config, prompt, legacy scores, or each other')
+        raise ValueError('New artifacts must not overwrite map, graph, config, prompt, legacy scores, or each other')
     data = prepare_file(graph, config, k, map_name, prepared_output)
     print(f"Prepared {data['query']['returned_k']} sequences; saved {prepared_output}", flush=True)
     if prepare_only:
@@ -249,7 +247,7 @@ def score_map(map_name, *, graph=None, config=DEFAULT_CONFIG, k=None,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--map', required=True, choices=['hole', 'narrow', 'flappy', 'room'])
-    parser.add_argument('--graph', type=Path, help='Explicit graph path; defaults to the prepared research graph')
+    parser.add_argument('--graph', type=Path, help='Explicit graph JSON; defaults to building from the input map')
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     parser.add_argument('--k', type=int)
     parser.add_argument('--prepared-output', type=Path)
