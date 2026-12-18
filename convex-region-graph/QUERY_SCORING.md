@@ -1,5 +1,10 @@
 # Query-specific LLM priority scoring
 
+This page describes the original script `score_maps.py`, which scores regions and
+connections one by one. The current script `score_compact.py` scores regions only,
+because the region selection does not use connection scores. The label definitions
+below apply to both.
+
 Python computes graph features, top-k region sequences and class-1 memberships.
 The LLM receives the retained graph, start/goal, sequences, features and labels,
 and directly returns one priority score in [0,1] with a short reason per region

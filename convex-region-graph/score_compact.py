@@ -1,4 +1,4 @@
-"""Compact LLM scoring: short context, grouped targets, scores only.
+"""Compact LLM scoring of the regions: short context, grouped targets, scores only.
 
 Run in convex-region-graph/ with Ollama running:
 
@@ -7,14 +7,18 @@ Run in convex-region-graph/ with Ollama running:
 
 Input:  outputs/<map>/query_labeled_data_llm_01.json (class-1 labels). If it is
         missing, it is created from research/data/<map>/map.json.
-Output: outputs/<map>/llm_scores.json   the scores, highest first
+Output: outputs/<map>/llm_scores.json   the region scores, highest first
+        outputs/<map>/llm_scores.png    the map with every region colored by its score
         test_plan_compact/<map>.json    timing, tokens and validity of the run
 
-score_maps.py and its results are not changed. If test_plan_llm/<map>_llm_00.json
-exists, the two versions are compared.
+Only regions are scored, because the region selection does not use portal scores.
+The portals and their labels stay in the prompt as evidence for the region scores.
 
-    python score_compact.py --export-only --maps hole   # rewrite llm_scores.json
-                                                        # from a finished run, no LLM
+score_maps.py and its results are not changed. If test_plan_llm/<map>_llm_00.json
+exists, the region scores of the two versions are compared.
+
+    python score_compact.py --export-only --maps hole   # rewrite the scores and the
+                                                        # image of a finished run, no LLM
 
 Differences from score_maps.py:
   1. one short line per region and connection, numbers rounded to 2 decimals
@@ -30,6 +34,8 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 MODEL = 'qwen3:4b-instruct'
+# The prompt is the one of the recorded runs. It also describes connections, because
+# they are part of the graph that the model reads.
 SYSTEM = """You rank regions and connections of a convex-region graph for one start-goal path-planning query.
 All labels and graph facts are computed by Python. Trust them and do not recompute them.
 
@@ -95,9 +101,9 @@ def schema_for(ids):
             'properties': {i: {'type': 'integer', 'minimum': 0, 'maximum': 100} for i in ids}}
 
 
-def ask(context, kind, ids, args):
+def ask(context, ids, args):
     # The unchanged context comes first, so Ollama can reuse it between requests.
-    user = f"{context}\n\nTARGET {kind}: {' '.join(ids)}"
+    user = f"{context}\n\nTARGET REGIONS: {' '.join(ids)}"
     payload = {'model': args.model, 'stream': False, 'format': schema_for(ids),
                'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}],
                'options': {'temperature': 0, 'num_ctx': args.num_ctx, 'num_predict': 24 * len(ids) + 32}}
@@ -155,16 +161,16 @@ def spread(scores):
 
 
 def baseline(name):
-    """Scores and total time of the original version, if that run is finished."""
+    """Region scores and their total time in the original version, if that run is finished."""
     scores, summary = (ROOT / 'test_plan_llm' / f for f in (f'{name}_llm_00.json', f'{name}.json'))
     if not scores.exists() or not summary.exists():
         return None, None
     result = json.loads(scores.read_text(encoding='utf-8'))
     if result.get('status') != 'complete':
         return None, None
-    values = {**{r['id']: r['score'] for r in result['regions']}, **{edge_id(e): e['score'] for e in result['edges']}}
+    values = {r['id']: r['score'] for r in result['regions']}
     calls = json.loads(summary.read_text(encoding='utf-8'))['llm'][0]['calls']
-    return values, sum(c['latency_s'] for c in calls)
+    return values, sum(c['latency_s'] for c in calls if c['task'] == 'query_region_priority')
 
 
 def load_labels(name):
@@ -177,21 +183,28 @@ def load_labels(name):
 
 
 def export_scores(data, result):
-    """Write the scores next to the labels, highest first; rejected items come last."""
-    scores = result['scores']
+    """Write the region scores next to the labels, highest first; rejected regions come last."""
+    scores = {r['id']: result['scores'][r['id']] for r in data['regions']}
     regions = [{'id': r['id'], 'score': scores[r['id']], 'labels': r['labels']} for r in data['regions']]
-    connections = [{'id': edge_id(e), 'source': e['source'], 'target': e['target'],
-                    'score': scores[edge_id(e)], 'labels': e['labels']} for e in data['connections']]
-    for items in (regions, connections):
-        items.sort(key=lambda item: (item['score'] is None, -(item['score'] or 0)))
-    output = {'schema': 'llm-scores/v1', 'map': result['map'], 'model': result['model'],
+    regions.sort(key=lambda item: (item['score'] is None, -(item['score'] or 0)))
+    output = {'schema': 'llm-scores/v2', 'map': result['map'], 'model': result['model'],
               'score_range': [0, 1], 'meaning': 'Sampling priority from the LLM, not a safety or feasibility result',
               'start_regions': data['query']['start_regions'], 'goal_regions': data['query']['goal_regions'],
               'unscored': sum(value is None for value in scores.values()),
-              'regions': regions, 'connections': connections}
+              'regions': regions}
     path = ROOT / 'outputs' / result['map'] / 'llm_scores.json'
     path.write_text(json.dumps(output, indent=2) + '\n', encoding='utf-8')
     return path
+
+
+def save_image(name):
+    """Draw outputs/<map>/llm_scores.png. A missing matplotlib does not lose the scores."""
+    try:
+        from plot_scores import save_map
+    except ImportError:
+        print(f'{name}: no image, run "python -m pip install matplotlib" and then --export-only', flush=True)
+        return
+    print(f'{name}: saved {save_map(name).relative_to(ROOT)}', flush=True)
 
 
 def score_map(name, args):
@@ -199,16 +212,14 @@ def score_map(name, args):
     if data['query']['status'] != 'connected':
         raise ValueError(f'{name}: the query is not connected')
     context = context_text(data)
-    groups = []
-    for kind, ids in (('REGIONS', [r['id'] for r in data['regions']]),
-                      ('CONNECTIONS', [edge_id(e) for e in data['connections']])):
-        groups += [(kind, ids[i:i + args.batch]) for i in range(0, len(ids), args.batch)]
+    ids = [r['id'] for r in data['regions']]
+    groups = [ids[i:i + args.batch] for i in range(0, len(ids), args.batch)]
     scores, calls = {}, []
-    for n, (kind, ids) in enumerate(groups, 1):
+    for n, ids in enumerate(groups, 1):
         start = time.perf_counter()
-        call = {'kind': kind, 'targets': len(ids), 'valid': False}
+        call = {'kind': 'REGIONS', 'targets': len(ids), 'valid': False}
         try:
-            answer, call['prompt_tokens'], call['output_tokens'] = ask(context, kind, ids, args)
+            answer, call['prompt_tokens'], call['output_tokens'] = ask(context, ids, args)
             scores.update(validate(answer, ids))
             call['valid'] = True
         except ValueError as error:   # rejected answer; connection errors stop the run
@@ -216,11 +227,11 @@ def score_map(name, args):
             scores.update({i: None for i in ids})
         call['latency_s'] = time.perf_counter() - start
         calls.append(call)
-        print(f"{name}: request {n}/{len(groups)} {kind} {'ok' if call['valid'] else call['error']} "
+        print(f"{name}: request {n}/{len(groups)} {'ok' if call['valid'] else call['error']} "
               f"{call['latency_s']:.1f}s", flush=True)
     total = sum(c['latency_s'] for c in calls)
     old, old_time = baseline(name)
-    result = {'schema': 'compact-query-priority/v1', 'map': name, 'model': args.model, 'num_ctx': args.num_ctx,
+    result = {'schema': 'compact-query-priority/v2', 'map': name, 'model': args.model, 'num_ctx': args.num_ctx,
               'batch': args.batch, 'total_s': total, 'valid_requests': sum(c['valid'] for c in calls),
               'calls': calls, 'scores': scores, 'spread': spread(scores)}
     line = f'{name}: {total:.0f}s, {len(calls)} requests, valid {result["valid_requests"]}/{len(calls)}'
@@ -235,17 +246,18 @@ def score_map(name, args):
     (args.output / f'{name}.json').write_text(json.dumps(result, indent=1) + '\n', encoding='utf-8')
     print(line, flush=True)
     print(f'{name}: saved {export_scores(data, result).relative_to(ROOT)}', flush=True)
+    save_image(name)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--maps', nargs='+', required=True)
-    parser.add_argument('--batch', type=int, default=20, help='targets per request')
+    parser.add_argument('--batch', type=int, default=20, help='regions per request')
     parser.add_argument('--num-ctx', type=int, default=16384)
     parser.add_argument('--model', default=MODEL)
     parser.add_argument('--base-url', default='http://localhost:11434')
     parser.add_argument('--output', type=Path, default=ROOT / 'test_plan_compact')
-    parser.add_argument('--export-only', action='store_true', help='write llm_scores.json from a finished run')
+    parser.add_argument('--export-only', action='store_true', help='rewrite the scores and the image of a finished run')
     args = parser.parse_args()
     if args.batch < 1:
         parser.error('--batch must be positive')
@@ -253,6 +265,7 @@ def main():
         if args.export_only:
             result = json.loads((args.output / f'{name}.json').read_text(encoding='utf-8'))
             print(f'{name}: saved {export_scores(load_labels(name), result).relative_to(ROOT)}')
+            save_image(name)
         else:
             score_map(name, args)
 

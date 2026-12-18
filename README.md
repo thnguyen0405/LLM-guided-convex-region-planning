@@ -5,7 +5,7 @@ University of Technology (VNU-HCM).
 
 A sampling-based planner such as RRT-Connect spends many samples in places that do not
 help. This project splits the free space into convex regions, describes each region and
-portal with computed labels, and asks a small local LLM which ones deserve priority. The
+portal with computed labels, and asks a small local LLM which regions deserve priority. The
 scores are advice for the planner: they change where it samples first, and they never
 replace collision checking.
 
@@ -15,16 +15,16 @@ map -> convex regions -> region graph -> class-1 labels -> LLM scores -> planner
 ```
 
 Python computes all geometry, sequences and labels. The LLM only returns one priority in
-[0, 1] for each region and portal.
+[0, 1] for each region. It reads the portals and their labels as evidence but does not score them.
 
 ## Status
 
 | Part | State |
 |---|---|
 | Decomposition, region graph, features, class-1 labels | Done, checked on 30 maps |
-| LLM scoring with a local model | Done, 30 maps scored, all 153 responses valid |
+| LLM scoring with a local model | Done, all 1,055 regions of 30 maps scored, all responses valid |
 | RRT planners in ROS 1 / C++ | Available, run separately from the LLM scoring |
-| Class-2 labels from running trees, Bayes-Thompson selection | Not implemented |
+| Class-2 labels from running trees, ambiguity test, second LLM scoring | Not implemented |
 | Connection from the LLM scores to the RRT planner | Not implemented |
 | Fine-tuning, robot experiments | Planned |
 
@@ -55,10 +55,10 @@ python score_compact.py --maps hole
 python score_compact.py --maps hole narrow flappy u_shaped clustering room
 ```
 
-`hole` takes about 10 seconds and `room` about 95 seconds on a MacBook Pro M1 Pro with 32 GB.
+`hole` takes about 6 seconds and `room` about 45 seconds on a MacBook Pro M1 Pro with 32 GB.
 Missing labels are created automatically.
 
-To score all 30 maps (about 19 minutes; `caffeinate` keeps a Mac awake):
+To score all 30 maps (about 9 minutes; `caffeinate` keeps a Mac awake):
 
 ```bash
 caffeinate -i python score_compact.py --maps $(ls research/data)
@@ -72,22 +72,24 @@ Everything for a map is in `outputs/<map>/`:
 |---|---|
 | `graph.svg` | Input map, convex regions and region graph. Open it in a browser |
 | `query_labeled_data_llm_01.json` | Features, region sequences and class-1 labels |
-| `llm_scores.json` | LLM scores, highest first. `C7` is a region, `C5-C7` is a portal |
+| `llm_scores.json` | LLM score of every region, highest first |
+| `llm_scores.png` | The map with every region colored by its score. Regions at or above 0.85 are outlined |
 
 ### Options
 
 | Option | Use |
 |---|---|
-| `--batch 10` | Fewer targets per request, if responses are rejected (default 20) |
+| `--batch 10` | Fewer regions per request, if responses are rejected (default 20) |
 | `--num-ctx 32768` | Larger context window, if a prompt does not fit (default 16384) |
 | `--model NAME` | Another installed Ollama model |
-| `--export-only` | Rewrite `llm_scores.json` from a finished run without calling the LLM |
+| `--export-only` | Rewrite `llm_scores.json` and `llm_scores.png` from a finished run without calling the LLM |
 
 ### Other commands
 
 ```bash
 python prepare_scoring_data.py --map clustering   # labels and graph.svg only, no LLM
-python -m unittest discover                       # 62 tests, about 1 minute
+python plot_scores.py --grid hole narrow room     # several score maps in one image
+python -m unittest discover                       # 64 tests, about 1 minute
 ```
 
 ## Maps
@@ -143,8 +145,9 @@ convex-region-graph/
   region_descriptors.py       region and portal features
   inscribed_shapes.py         largest inscribed circle and ellipse
   prepare_scoring_data.py     region sequences and class-1 labels
-  score_compact.py            LLM scoring, up to 20 targets per request   <- use this one
-  score_maps.py               original LLM scoring, one target per request
+  score_compact.py            LLM scoring of the regions, 20 per request   <- use this one
+  plot_scores.py              score images, called by score_compact.py
+  score_maps.py               original LLM scoring, one region or portal per request
   run_test_plan.py            timing and correctness measurements
   research/data/<map>/        input maps
   outputs/<map>/              results
@@ -153,8 +156,8 @@ sampling-based-path-finding-main/
                               ROS 1 / C++ planners (RRT, RRT*, RRT-Connect, ...)
 ```
 
-`score_maps.py` is kept for comparison. It sends the whole graph for every target, so it was about
-63 times slower on the five base maps completed with both versions.
+`score_maps.py` is kept for comparison. It sends the whole graph for every target, so scoring
+the regions was about 41 times slower on the five base maps completed with both versions.
 
 ## Experiment data
 
@@ -164,7 +167,7 @@ These folders hold the raw data behind Chapter 5 of the report. They are not nee
 |---|---|
 | `test_plan_results/` | Time of the geometry stages and correctness checks, 30 maps |
 | `test_plan_llm/` | Original LLM scoring, base maps. The `room` run was stopped at 89 of 186 |
-| `test_plan_compact/` | Time, tokens and validity of the batched LLM scoring, 30 maps |
+| `test_plan_compact/` | Time, tokens and validity of the batched LLM scoring, 30 maps. These runs also scored the portals; those scores are not used |
 
 To repeat the geometry measurements without overwriting the stored ones:
 
@@ -178,6 +181,7 @@ python run_test_plan.py --maps hole narrow --output test_plan_new
 |---|---|
 | `Connection refused` | Ollama is not running. Start it and try again |
 | `No module named 'shapely'` | Activate the environment: `source .venv/bin/activate` |
+| `no image, run ... matplotlib` | Run `python -m pip install -r requirements.txt`, then add `--export-only` to redraw |
 | `model ... not found` or HTTP error 404 | Run `ollama pull qwen3:4b-instruct` |
 | `Prompt does not fit the context window` | Add `--num-ctx 32768` |
 | `Returned IDs do not match the targets` | Add `--batch 10` |
