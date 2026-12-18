@@ -1,39 +1,17 @@
 # Motion Planning via Sampling over LLM-Inferred Critical Convex Regions
 
-Specialized project, Faculty of Computer Science and Engineering, Ho Chi Minh City
-University of Technology (VNU-HCM).
-
-A sampling-based planner such as RRT-Connect spends many samples in places that do not
-help. This project splits the free space into convex regions, describes each region and
-portal with computed labels, and asks a small local LLM which regions deserve priority. The
-scores are advice for the planner: they change where it samples first, and they never
-replace collision checking.
+Splits a 2D map into convex regions, labels them with geometry code, and asks a small local
+LLM to score which regions a sampling-based planner should explore first. Specialized project, HCMUT.
 
 ```
-map -> convex regions -> region graph -> class-1 labels -> LLM scores -> planner
-       (ACD)             + portals       (Python)          (Ollama)      (not connected yet)
+map -> convex regions -> region graph -> labels -> LLM scores
 ```
 
-Python computes all geometry, sequences and labels. The LLM only returns one priority in
-[0, 1] for each region. It reads the portals and their labels as evidence but does not score them.
+The scores are not connected to the planner yet, and their correctness has not been tested.
 
-## Status
+## Setup (once)
 
-| Part | State |
-|---|---|
-| Decomposition, region graph, features, class-1 labels | Done, checked on 30 maps |
-| LLM scoring with a local model | Done, all 1,055 regions of 30 maps scored, all responses valid |
-| RRT planners in ROS 1 / C++ | Available, run separately from the LLM scoring |
-| Class-2 labels from running trees, ambiguity test, second LLM scoring | Not implemented |
-| Connection from the LLM scores to the RRT planner | Not implemented |
-| Fine-tuning, robot experiments | Planned |
-
-Valid scores are not yet proven to be *correct* scores. The ranking still has to be compared
-with a reference set.
-
-## Setup
-
-Requirements: Python 3.10 or newer, and [Ollama](https://ollama.com/) for the scoring step.
+Requires Python 3.10+ and [Ollama](https://ollama.com/).
 
 ```bash
 cd convex-region-graph
@@ -43,153 +21,28 @@ python -m pip install -r requirements.txt
 ollama pull qwen3:4b-instruct
 ```
 
-In every new terminal, run `cd convex-region-graph` and `source .venv/bin/activate` first.
-All commands below are run from `convex-region-graph/`.
+## Demo
 
-## Run
-
-Start Ollama, then score one or more maps:
+Start Ollama, then:
 
 ```bash
+cd convex-region-graph
+source .venv/bin/activate
 python score_compact.py --maps hole
-python score_compact.py --maps hole narrow flappy u_shaped clustering room
 ```
 
-`hole` takes about 6 seconds and `room` about 45 seconds on a MacBook Pro M1 Pro with 32 GB.
-Missing labels are created automatically.
+Open the results in `outputs/hole/`:
 
-To score all 30 maps (about 9 minutes; `caffeinate` keeps a Mac awake):
+- `graph.svg`: convex regions and region graph
+- `llm_scores.png`: map colored by LLM score (darker = higher priority)
+- `llm_scores.json`: score of every region
 
-```bash
-caffeinate -i python score_compact.py --maps $(ls research/data)
-```
+Other maps: any folder name in `research/data/`, such as `narrow`, `flappy`, `u_shaped`,
+`clustering` or `room`.
 
-### Results
+No Ollama? `python prepare_scoring_data.py --map hole` creates the regions, graph and labels only.
 
-Everything for a map is in `outputs/<map>/`:
+## Credits
 
-| File | Content |
-|---|---|
-| `graph.svg` | Input map, convex regions and region graph. Open it in a browser |
-| `query_labeled_data_llm_01.json` | Features, region sequences and class-1 labels |
-| `llm_scores.json` | LLM score of every region, highest first |
-| `llm_scores.png` | The map with every region colored by its score. Regions at or above 0.85 are outlined |
-
-### Options
-
-| Option | Use |
-|---|---|
-| `--batch 10` | Fewer regions per request, if responses are rejected (default 20) |
-| `--num-ctx 32768` | Larger context window, if a prompt does not fit (default 16384) |
-| `--model NAME` | Another installed Ollama model |
-| `--export-only` | Rewrite `llm_scores.json` and `llm_scores.png` from a finished run without calling the LLM |
-
-### Other commands
-
-```bash
-python prepare_scoring_data.py --map clustering   # labels and graph.svg only, no LLM
-python plot_scores.py --grid hole narrow room     # several score maps in one image
-python -m unittest discover                       # 64 tests, about 1 minute
-```
-
-## Maps
-
-There are 30 maps in six families: `hole`, `narrow`, `flappy`, `u_shaped`, `clustering` and
-`room`. Each family has a base map and four variants, `_02` to `_05`.
-
-To add a map, create `research/data/<name>/map.json` and run `score_compact.py --maps <name>`:
-
-```json
-{
-  "map": {
-    "boundary": [[0, 0], [20, 0], [20, 20], [0, 20]],
-    "obstacles": [[[8, 8], [12, 8], [12, 12], [8, 12]]],
-    "robot_radius": 0.1,
-    "safety_margin": 0.05,
-    "start": [1, 1],
-    "goal": [19, 19]
-  }
-}
-```
-
-Obstacles are polygons inside the boundary that do not overlap each other. Start and goal must
-keep a distance of `robot_radius + safety_margin` from every obstacle and from the boundary.
-
-If you change an existing `map.json`, delete `outputs/<map>/query_labeled_data_llm_01.json`
-before the next run. Otherwise the old labels are used.
-
-## Class-1 labels
-
-| Label | Applies to | Meaning |
-|---|---|---|
-| `spacious` | Region | Wide compared with the robot |
-| `corridor` | Region | Elongated, with exactly two neighbors |
-| `junction` | Region | At least three neighbors, on the returned sequences |
-| `dead_end` | Region | One neighbor, contains neither start nor goal |
-| `pocket` | Region | Side branch that can only be left the way it was entered |
-| `narrow` | Portal | Opening is small compared with the robot diameter |
-| `critical` | Portal | Used by most of the returned sequences |
-| `alternative_route` | Region, portal | On a route that remains after removing the best sequence |
-
-Thresholds are in `structural_scoring_config.json` and are not calibrated yet. Exact definitions
-are in [QUERY_SCORING.md](convex-region-graph/QUERY_SCORING.md), which also documents the
-original scoring script.
-
-## Project structure
-
-```
-convex-region-graph/
-  acd.py                      convex decomposition of the free space
-  acd2d_reference.py          import of the recorded ACD2D partitions (4 base maps)
-  build_graph.py              region graph, portals, SVG drawing
-  region_descriptors.py       region and portal features
-  inscribed_shapes.py         largest inscribed circle and ellipse
-  prepare_scoring_data.py     region sequences and class-1 labels
-  score_compact.py            LLM scoring of the regions, 20 per request   <- use this one
-  plot_scores.py              score images, called by score_compact.py
-  score_maps.py               original LLM scoring, one region or portal per request
-  run_test_plan.py            timing and correctness measurements
-  research/data/<map>/        input maps
-  outputs/<map>/              results
-  tests/                      unit tests
-sampling-based-path-finding-main/
-                              ROS 1 / C++ planners (RRT, RRT*, RRT-Connect, ...)
-```
-
-`score_maps.py` is kept for comparison. It sends the whole graph for every target, so scoring
-the regions was about 41 times slower on the five base maps completed with both versions.
-
-## Experiment data
-
-These folders hold the raw data behind Chapter 5 of the report. They are not needed for normal use.
-
-| Folder | Content |
-|---|---|
-| `test_plan_results/` | Time of the geometry stages and correctness checks, 30 maps |
-| `test_plan_llm/` | Original LLM scoring, base maps. The `room` run was stopped at 89 of 186 |
-| `test_plan_compact/` | Time, tokens and validity of the batched LLM scoring, 30 maps. These runs also scored the portals; those scores are not used |
-
-To repeat the geometry measurements without overwriting the stored ones:
-
-```bash
-python run_test_plan.py --maps hole narrow --output test_plan_new
-```
-
-## Troubleshooting
-
-| Problem | Solution |
-|---|---|
-| `Connection refused` | Ollama is not running. Start it and try again |
-| `No module named 'shapely'` | Activate the environment: `source .venv/bin/activate` |
-| `no image, run ... matplotlib` | Run `python -m pip install -r requirements.txt`, then add `--export-only` to redraw |
-| `model ... not found` or HTTP error 404 | Run `ollama pull qwen3:4b-instruct` |
-| `Prompt does not fit the context window` | Add `--num-ctx 32768` |
-| `Returned IDs do not match the targets` | Add `--batch 10` |
-
-## Planner package
-
-`sampling-based-path-finding-main/` is a ROS 1 (catkin) package based on
+The ROS 1 planners in `sampling-based-path-finding-main/` are based on
 [ZJU-FAST-Lab/sampling-based-path-finding](https://github.com/ZJU-FAST-Lab/sampling-based-path-finding).
-It does not use the LLM scores yet: it can sample from region scores, but nothing converts
-`llm_scores.json` to its input format. Its README still mentions helper scripts that are no
-longer in this repository.
